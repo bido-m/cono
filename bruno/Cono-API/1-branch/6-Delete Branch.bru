@@ -1,0 +1,21 @@
+meta {
+  name: 6-Delete Branch
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/branch/999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: in [200, 400, 404]
+}
+
+tests {
+  test("Delete branch status check", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  });
+}

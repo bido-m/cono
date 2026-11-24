@@ -1,0 +1,21 @@
+meta {
+  name: 3-Get All Orders
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/order
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Fetched all orders", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

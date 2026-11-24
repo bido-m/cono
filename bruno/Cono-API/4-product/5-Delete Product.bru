@@ -1,0 +1,21 @@
+meta {
+  name: 5-Delete Product
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{baseUrl}}/product/999
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: in [200, 400, 404]
+}
+
+tests {
+  test("Delete product status check", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  });
+}

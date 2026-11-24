@@ -1,0 +1,21 @@
+meta {
+  name: 3-Get Product By Id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/product/2
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Product fetched by ID", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

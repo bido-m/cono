@@ -1,0 +1,21 @@
+meta {
+  name: 3-Get Delivery Zone By Id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/delivery/1
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Delivery zone by ID", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

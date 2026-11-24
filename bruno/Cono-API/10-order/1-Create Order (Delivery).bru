@@ -1,0 +1,52 @@
+meta {
+  name: 1-Create Order (Delivery)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/order
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch_id": 1,
+    "order_type": "delivery",
+    "full_name": "عميل تجريبي دليفري",
+    "phone": "01011223344",
+    "reserve_phone": "01055667788",
+    "address_details": "عمارة 12، شارع 9، المعادي",
+    "delivery_zone_id": 1,
+    "kitchen_notes": "بدون بصل مع كاتشب إضافي",
+    "items": [
+      {
+        "product_id": 2,
+        "product_size_id": 4,
+        "product_name": "سموكي باربكيو بيف برجر",
+        "size_name": "Double",
+        "product_price": 110,
+        "quantity": 1,
+        "additions": [
+          {
+            "addition_id": 8,
+            "addition_name": "مشروم طازج مكرمل بالسمن",
+            "price": 12,
+            "quantity": 1
+          }
+        ]
+      }
+    ]
+  }
+}
+
+assert {
+  res.status: in [200, 201]
+}
+
+tests {
+  test("Order created successfully", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 201]);
+  });
+}

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Cono API - Management Modules",
-    "description": "Bruno & Postman Collection for Cono Restaurant Management Modules",
+    "name": "Cono API - Complete System Tests (12 Modules)",
+    "description": "Complete test collection for Cono Restaurant Management System covering all 12 modules with automated tests and actual database records",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -19,31 +19,48 @@
       "key": "userToken",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "adminPhone",
+      "value": "01020000001",
+      "type": "string"
+    },
+    {
+      "key": "adminPassword",
+      "value": "12345678",
+      "type": "string"
     }
   ],
   "item": [
     {
-      "name": "Auth",
+      "name": "0-auth",
       "item": [
         {
-          "name": "Login",
+          "name": "1-Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login status 200', function() { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "if (data.token) { pm.environment.set('userToken', data.token); pm.collectionVariables.set('userToken', data.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"01020000001\",\n  \"password\": \"Password123\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"phone\": \"{{adminPhone}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/login",
@@ -58,24 +75,39 @@
           }
         },
         {
-          "name": "Register",
+          "name": "2-Register",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var randomPhone = '010' + Math.floor(10000000 + Math.random() * 90000000);",
+                  "pm.variables.set('newRegisterPhone', randomPhone);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Register status 201', function() { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branch_id\": 1,\n  \"first_name\": \"أحمد\",\n  \"last_name\": \"علي\",\n  \"phone\": \"01099887766\",\n  \"email\": \"ahmed.ali@example.com\",\n  \"password\": \"Password123\",\n  \"confirmPassword\": \"Password123\",\n  \"role\": \"admin\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"branch_id\": 1,\n  \"first_name\": \"سامي\",\n  \"last_name\": \"الشناوي\",\n  \"phone\": \"{{newRegisterPhone}}\",\n  \"email\": \"sami.sh@example.com\",\n  \"password\": \"Password123\",\n  \"confirmPassword\": \"Password123\",\n  \"role\": \"admin\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/auth/register",
@@ -92,160 +124,130 @@
       ]
     },
     {
-      "name": "Addition",
+      "name": "1-branch",
       "item": [
         {
-          "name": "Create Addition",
+          "name": "1-Create Branch",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"مشروم إضافي\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"name\": \"فرع الرحاب - سيتي سكوير\",\n  \"phone\": \"01099887766\",\n  \"address\": \"سيتي سكوير، الرحاب\",\n  \"map_url\": \"https://maps.google.com\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/addition",
+              "raw": "{{baseUrl}}/branch",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "addition"
+                "branch"
               ]
             }
           }
         },
         {
-          "name": "Get All Additions",
+          "name": "2-Get All Branches",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/addition",
+              "raw": "{{baseUrl}}/branch",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "addition"
+                "branch"
               ]
             }
           }
         },
         {
-          "name": "Get Addition By Id",
+          "name": "3-Get Branch By Id",
           "request": {
             "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/addition/1",
+              "raw": "{{baseUrl}}/branch/1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "addition",
+                "branch",
                 "1"
               ]
             }
           }
         },
         {
-          "name": "Update Addition",
+          "name": "4-Update Branch",
           "request": {
             "method": "PUT",
             "header": [
               {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"مشروم إضافي طازج\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"name\": \"فرع المعادي الرئيسي - شارع 9\",\n  \"phone\": \"01020000001\",\n  \"address\": \"شارع 9، المعادي\",\n  \"map_url\": \"https://maps.google.com\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/addition/1",
+              "raw": "{{baseUrl}}/branch/1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "addition",
+                "branch",
                 "1"
               ]
             }
           }
         },
         {
-          "name": "Delete Addition",
+          "name": "5-Toggle Switch Accept Orders",
           "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
+            "method": "PATCH",
+            "header": [],
             "url": {
-              "raw": "{{baseUrl}}/addition/1",
+              "raw": "{{baseUrl}}/branch/1",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "addition",
+                "branch",
                 "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6-Delete Branch",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/branch/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "branch",
+                "999"
               ]
             }
           }
@@ -253,32 +255,152 @@
       ]
     },
     {
-      "name": "Category",
+      "name": "2-deliveryZone",
       "item": [
         {
-          "name": "Create Category",
+          "name": "1-Create Delivery Zone",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": 1,\n  \"name\": \"المعادي الجديدة - الشطر السابع\",\n  \"price\": 25,\n  \"delivery_time\": 40\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Delivery Zones",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/delivery",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get Delivery Zone By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/delivery/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update Delivery Zone",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"دجلة المعادي - الشطر الأول\",\n  \"price\": 22,\n  \"delivery_time\": 35\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/delivery/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Toggle Switch Available",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/delivery/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery",
+                "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6-Delete Delivery Zone",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/delivery/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "delivery",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3-category",
+      "item": [
+        {
+          "name": "1-Create Category",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branch_id\": 1,\n  \"name\": \"مشروبات ساخنة\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"branch_id\": 1,\n  \"name\": \"عصائر طبيعية فريش ومثلجة\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/category",
@@ -292,19 +414,17 @@
           }
         },
         {
-          "name": "Get All Categorys",
+          "name": "2-Get All Categories",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
@@ -319,94 +439,87 @@
           }
         },
         {
-          "name": "Get Category By Id",
+          "name": "3-Get Category By Id",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/category/1",
+              "raw": "{{baseUrl}}/category/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "category",
-                "1"
+                "2"
               ]
             }
           }
         },
         {
-          "name": "Update Category",
+          "name": "4-Update Category",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"branch_id\": 1,\n  \"name\": \"مشروبات ساخنة ومثلجة\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"branch_id\": 1,\n  \"name\": \"سندوتشات دجاج مقرمش كرانشي\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/category/1",
+              "raw": "{{baseUrl}}/category/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "category",
-                "1"
+                "2"
               ]
             }
           }
         },
         {
-          "name": "Delete Category",
+          "name": "5-Delete Category",
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/category/1",
+              "raw": "{{baseUrl}}/category/999",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "category",
-                "1"
+                "999"
               ]
             }
           }
@@ -414,193 +527,29 @@
       ]
     },
     {
-      "name": "Discount",
+      "name": "4-product",
       "item": [
         {
-          "name": "Create Discount",
+          "name": "1-Create Product",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"خصم الويك إند\",\n  \"category_id\": 1,\n  \"product_id\": null,\n  \"type\": \"percentage\",\n  \"value\": 15,\n  \"starts_at\": \"2026-11-15T00:00:00.000Z\",\n  \"ends_at\": \"2026-11-20T23:59:59.000Z\",\n  \"is_active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/discount",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "discount"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get All Discounts",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/discount",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "discount"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Discount By Id",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/discount/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "discount",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Update Discount",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"name\": \"خصم الويك إند المميز\",\n  \"category_id\": 1,\n  \"product_id\": null,\n  \"type\": \"percentage\",\n  \"value\": 20,\n  \"starts_at\": \"2026-11-15T00:00:00.000Z\",\n  \"ends_at\": \"2026-11-22T23:59:59.000Z\",\n  \"is_active\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/discount/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "discount",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete Discount",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/discount/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "discount",
-                "1"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Product",
-      "item": [
-        {
-          "name": "Create Product",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category_id\": 1,\n  \"product_name\": \"كلاسيك تشيز برجر\",\n  \"description\": \"شريحة لحم بقري صافي مع جبنة شيدر وصوص خاص\",\n  \"image_url\": \"https://example.com/images/burger.jpg\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"category_id\": 2,\n  \"product_name\": \"تريبل تشيز برجر فاخر\",\n  \"description\": \"ثلاث قطع لحم مع صوص خاص\",\n  \"image_url\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"is_available\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/product",
@@ -614,19 +563,17 @@
           }
         },
         {
-          "name": "Get All Products",
+          "name": "2-Get All Products",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
@@ -641,94 +588,87 @@
           }
         },
         {
-          "name": "Get Product By Id",
+          "name": "3-Get Product By Id",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/product/1",
+              "raw": "{{baseUrl}}/product/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "product",
-                "1"
+                "2"
               ]
             }
           }
         },
         {
-          "name": "Update Product",
+          "name": "4-Update Product",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"category_id\": 1,\n  \"product_name\": \"دبل كلاسيك تشيز برجر\",\n  \"description\": \"شريحتين لحم بقري صافي مع دبل جبنة شيدر وصوص خاص\",\n  \"image_url\": \"https://example.com/images/burger-double.jpg\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"category_id\": 1,\n  \"product_name\": \"سموكي باربكيو بيف برجر دبل\",\n  \"description\": \"برجر مشوي بصلصة خاصة\",\n  \"image_url\": \"https://res.cloudinary.com/demo/image/upload/sample.jpg\",\n  \"is_available\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/product/1",
+              "raw": "{{baseUrl}}/product/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "product",
-                "1"
+                "2"
               ]
             }
           }
         },
         {
-          "name": "Delete Product",
+          "name": "5-Delete Product",
           "request": {
             "method": "DELETE",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/product/1",
+              "raw": "{{baseUrl}}/product/999",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "product",
-                "1"
+                "999"
               ]
             }
           }
@@ -736,354 +676,29 @@
       ]
     },
     {
-      "name": "Product Addition",
+      "name": "5-size",
       "item": [
         {
-          "name": "Create Product Addition",
+          "name": "1-Create Size",
           "request": {
             "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"product_id\": 1,\n  \"addition_id\": 1,\n  \"price\": 15\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/product-addition",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-addition"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get All Product Additions",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-addition",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-addition"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Product Addition By Id",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-addition/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-addition",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Update Product Addition",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"product_id\": 1,\n  \"addition_id\": 1,\n  \"price\": 20\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/product-addition/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-addition",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete Product Addition",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-addition/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-addition",
-                "1"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Product Size",
-      "item": [
-        {
-          "name": "Create Product Size",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"product_id\": 1,\n  \"size_id\": 1,\n  \"price\": 120\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/product-size",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-size"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get All Product Sizes",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-size",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-size"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Get Product Size By Id",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-size/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-size",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Update Product Size",
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"product_id\": 1,\n  \"size_id\": 1,\n  \"price\": 135\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{baseUrl}}/product-size/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-size",
-                "1"
-              ]
-            }
-          }
-        },
-        {
-          "name": "Delete Product Size",
-          "request": {
-            "method": "DELETE",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/product-size/1",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "product-size",
-                "1"
-              ]
-            }
-          }
-        }
-      ]
-    },
-    {
-      "name": "Size",
-      "item": [
-        {
-          "name": "Create Size",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
-              },
-              {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"size_name\": \"وسط (Medium)\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"size_name\": \"Mega Family Size\",\n  \"is_available\": true\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/size",
@@ -1097,19 +712,17 @@
           }
         },
         {
-          "name": "Get All Sizes",
+          "name": "2-Get All Sizes",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
@@ -1124,94 +737,919 @@
           }
         },
         {
-          "name": "Get Size By Id",
+          "name": "3-Get Size By Id",
           "request": {
             "method": "GET",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/size/1",
+              "raw": "{{baseUrl}}/size/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "size",
-                "1"
+                "2"
               ]
             }
           }
         },
         {
-          "name": "Update Size",
+          "name": "4-Update Size",
           "request": {
             "method": "PUT",
             "header": [
               {
                 "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "value": "{{apiKey}}"
               },
               {
                 "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"size_name\": \"وسط (Medium) - 350ml\",\n  \"is_available\": true\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
+              "raw": "{\n  \"size_name\": \"Double Special Size\",\n  \"is_available\": true\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/size/1",
+              "raw": "{{baseUrl}}/size/2",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "size",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete Size",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/size/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "size",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6-productSize",
+      "item": [
+        {
+          "name": "1-Create Product Size",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 2,\n  \"size_id\": 6,\n  \"price\": 180\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/product-size",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-size"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Product Sizes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-size",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-size"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get Product Size By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-size/4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-size",
+                "4"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update Product Size",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 2,\n  \"size_id\": 1,\n  \"price\": 125\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/product-size/4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-size",
+                "4"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete Product Size",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-size/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-size",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7-addition",
+      "item": [
+        {
+          "name": "1-Create Addition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"صوص باربكيو مدخن فاخر\",\n  \"is_available\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/addition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addition"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Additions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addition"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get Addition By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addition/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addition",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update Addition",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"جبنة موتزاريلا إكسترا سايحة\",\n  \"is_available\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/addition/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addition",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete Addition",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/addition/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "addition",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8-productAddition",
+      "item": [
+        {
+          "name": "1-Create Product Addition",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 2,\n  \"addition_id\": 3,\n  \"price\": 15\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/product-addition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-addition"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Product Additions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-addition",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-addition"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get Product Addition By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-addition/7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-addition",
+                "7"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update Product Addition",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 2,\n  \"addition_id\": 8,\n  \"price\": 16\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/product-addition/7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-addition",
+                "7"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete Product Addition",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product-addition/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product-addition",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "9-discount",
+      "item": [
+        {
+          "name": "1-Create Discount",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"خصم نهاية الشهر الكبرى\",\n  \"category_id\": 2,\n  \"product_id\": null,\n  \"type\": \"percentage\",\n  \"value\": 20,\n  \"starts_at\": \"2026-11-25T00:00:00.000Z\",\n  \"ends_at\": \"2026-11-30T23:59:59.000Z\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "discount"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Discounts",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "discount"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get Discount By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/discount/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "discount",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update Discount",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"خصم دجاج مقرمش التوفير الذهبي\",\n  \"category_id\": 2,\n  \"product_id\": null,\n  \"type\": \"percentage\",\n  \"value\": 25,\n  \"starts_at\": \"2026-11-20T00:00:00.000Z\",\n  \"ends_at\": \"2026-11-30T23:59:59.000Z\",\n  \"is_active\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/discount/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "discount",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete Discount",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/discount/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "discount",
+                "999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10-order",
+      "item": [
+        {
+          "name": "1-Create Order (Delivery)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": 1,\n  \"order_type\": \"delivery\",\n  \"full_name\": \"عميل تجريبي دليفري\",\n  \"phone\": \"01011223344\",\n  \"reserve_phone\": \"01055667788\",\n  \"address_details\": \"عمارة 12، شارع 9، المعادي\",\n  \"delivery_zone_id\": 1,\n  \"kitchen_notes\": \"بدون بصل مع كاتشب إضافي\",\n  \"items\": [\n    {\n      \"product_id\": 2,\n      \"product_size_id\": 4,\n      \"product_name\": \"سموكي باربكيو بيف برجر\",\n      \"size_name\": \"Double\",\n      \"product_price\": 110,\n      \"quantity\": 1,\n      \"additions\": [\n        {\n          \"addition_id\": 8,\n          \"addition_name\": \"مشروم طازج مكرمل بالسمن\",\n          \"price\": 12,\n          \"quantity\": 1\n        }\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Create Order (Pickup)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"branch_id\": 1,\n  \"order_type\": \"pickup\",\n  \"full_name\": \"عميل تجريبي استلام من الفرع\",\n  \"phone\": \"01099881122\",\n  \"kitchen_notes\": \"استلام سريع خلال 20 دقيقة\",\n  \"items\": [\n    {\n      \"product_id\": 2,\n      \"product_size_id\": 4,\n      \"product_name\": \"سموكي باربكيو بيف برجر\",\n      \"size_name\": \"Double\",\n      \"product_price\": 110,\n      \"quantity\": 2\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Get Order By Id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order",
                 "1"
               ]
             }
           }
         },
         {
-          "name": "Delete Size",
+          "name": "5-Update Order Status",
           "request": {
-            "method": "DELETE",
+            "method": "PATCH",
             "header": [
               {
-                "key": "Authorization",
-                "value": "{{apiKey}}",
-                "type": "text"
+                "key": "x",
+                "value": "{{userToken}}"
               },
               {
-                "key": "x",
-                "value": "{{userToken}}",
-                "type": "text"
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in preparation\"\n}"
+            },
             "url": {
-              "raw": "{{baseUrl}}/size/1",
+              "raw": "{{baseUrl}}/order/1/status",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
-                "size",
+                "order",
+                "1",
+                "status"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11-user",
+      "item": [
+        {
+          "name": "1-Get User Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{apiKey}}"
+              },
+              {
+                "key": "x",
+                "value": "{{userToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "profile"
+              ]
+            }
+          }
+        },
+        {
+          "name": "2-Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            }
+          }
+        },
+        {
+          "name": "3-Get User By Id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
                 "1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4-Update User",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"محمد\",\n  \"last_name\": \"علي المعدل\",\n  \"email\": \"mohamed.ali.updated@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/user/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "2"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5-Delete User",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/user/999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "999"
               ]
             }
           }

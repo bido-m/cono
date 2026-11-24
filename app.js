@@ -22,6 +22,7 @@ app.use("/product", allRouter.productRouter);
 app.use("/size", allRouter.sizeRouter);
 app.use("/product-size", allRouter.productSizeRouter);
 app.use("/product-addition", allRouter.productAdditionRouter);
+app.use("/order", allRouter.orderRouter);
 app.get("/", (req, res) => {
   return res.status(200).json({
     succses: true,

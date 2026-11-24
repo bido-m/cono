@@ -1,0 +1,29 @@
+meta {
+  name: 4-Update Delivery Zone
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/delivery/1
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "دجلة المعادي - الشطر الأول",
+    "price": 22,
+    "delivery_time": 35
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Delivery zone updated", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

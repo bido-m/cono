@@ -1,0 +1,34 @@
+meta {
+  name: 4-Update Discount
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/discount/2
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "خصم دجاج مقرمش التوفير الذهبي",
+    "category_id": 2,
+    "product_id": null,
+    "type": "percentage",
+    "value": 25,
+    "starts_at": "2026-11-20T00:00:00.000Z",
+    "ends_at": "2026-11-30T23:59:59.000Z",
+    "is_active": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Discount updated successfully", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

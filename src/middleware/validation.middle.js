@@ -3,17 +3,32 @@ export const validationMiddle = (schema) => {
     const validationSources = ["body", "params", "query"];
     const errors = [];
 
-    for (const source of validationSources) {
-      if (schema[source]) {
-        const { error, value } = schema[source].validate(req[source], {
-          abortEarly: false,
-          convert: true, 
-        });
+    const hasSource = validationSources.some((source) => schema && schema[source]);
 
-        if (error) {
-          error.details.forEach((detail) => errors.push(detail.message));
-        } else {
-          req[source] = value;
+    if (!hasSource && schema && (schema.isJoi || typeof schema.validate === "function")) {
+      const { error, value } = schema.validate(req.body, {
+        abortEarly: false,
+        convert: true,
+      });
+
+      if (error) {
+        error.details.forEach((detail) => errors.push(detail.message));
+      } else {
+        req.body = value;
+      }
+    } else if (schema) {
+      for (const source of validationSources) {
+        if (schema[source]) {
+          const { error, value } = schema[source].validate(req[source], {
+            abortEarly: false,
+            convert: true,
+          });
+
+          if (error) {
+            error.details.forEach((detail) => errors.push(detail.message));
+          } else {
+            req[source] = value;
+          }
         }
       }
     }

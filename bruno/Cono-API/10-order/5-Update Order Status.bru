@@ -1,0 +1,27 @@
+meta {
+  name: 5-Update Order Status
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/order/1/status
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "in preparation"
+  }
+}
+
+assert {
+  res.status: in [200, 400, 404]
+}
+
+tests {
+  test("Order status update", function() {
+    expect(res.getStatus()).to.be.oneOf([200, 400, 404]);
+  });
+}

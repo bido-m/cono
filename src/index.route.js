@@ -9,6 +9,7 @@ import productRouter from "./Modules/product/product.routes.js";
 import sizeRouter from "./Modules/size/size.routes.js";
 import productSizeRouter from "./Modules/productSize/productSize.routes.js";
 import productAdditionRouter from "./Modules/productAddition/productAddition.routes.js";
+import orderRouter from "./Modules/order/order.routes.js";
 
 export {
   authRouter,
@@ -22,4 +23,5 @@ export {
   sizeRouter,
   productSizeRouter,
   productAdditionRouter,
+  orderRouter,
 };

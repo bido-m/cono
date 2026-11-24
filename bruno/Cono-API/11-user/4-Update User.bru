@@ -1,0 +1,29 @@
+meta {
+  name: 4-Update User
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/user/2
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "first_name": "محمد",
+    "last_name": "علي المعدل",
+    "email": "mohamed.ali.updated@example.com"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("User updated", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

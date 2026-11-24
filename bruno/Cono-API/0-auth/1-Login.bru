@@ -1,0 +1,34 @@
+meta {
+  name: 1-Login
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "phone": "{{adminPhone}}",
+    "password": "{{adminPassword}}"
+  }
+}
+
+vars:post-response {
+  userToken: res.body.token
+}
+
+assert {
+  res.status: eq 200
+  res.body.token: isDefined
+}
+
+tests {
+  test("Login successful and token extracted", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.body.token).to.be.a('string');
+  });
+}

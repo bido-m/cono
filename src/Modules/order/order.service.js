@@ -1,10 +1,10 @@
-import { sequelize } from "../DB/connection.js";
-import { orderModel } from "../DB/Models/order.model.js";
-import { orderDetailsModel } from "../DB/Models/orderDetails.model.js";
-import { orderDetailAdditionModel } from "../DB/Models/orderDetailAddition.model.js";
-import { branchModel } from "../DB/Models/branch.model.js";
-import { deliveryZoneModel } from "../DB/Models/deliveryZone.model.js";
-import { AppError } from "../utils/AppError.js";
+import { sequelize } from "../../DB/connection.js";
+import { orderModel } from "../../DB/Models/order.model.js";
+import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
+import { orderDetailAdditionModel } from "../../DB/Models/orderDetailAddition.model.js";
+import { branchModel } from "../../DB/Models/branch.model.js";
+import { deliveryZoneModel } from "../../DB/Models/deliveryZone.model.js";
+import { AppError } from "../../utils/AppError.js";
 
 
 export const createOrderService = async (orderPayload) => {

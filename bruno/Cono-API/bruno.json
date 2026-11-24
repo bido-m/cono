@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "Cono API - Management Modules",
+  "name": "Cono API - All Modules",
   "type": "collection",
   "ignore": [
     "node_modules",

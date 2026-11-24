@@ -1,0 +1,31 @@
+meta {
+  name: 4-Update Product
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/product/2
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "category_id": 1,
+    "product_name": "سموكي باربكيو بيف برجر دبل",
+    "description": "برجر بقري مشوي مع صوص باربكيو مدخن فاخر",
+    "image_url": "https://res.cloudinary.com/demo/image/upload/sample.jpg",
+    "is_available": true
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Product updated successfully", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

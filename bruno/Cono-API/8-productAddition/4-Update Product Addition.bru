@@ -1,0 +1,29 @@
+meta {
+  name: 4-Update Product Addition
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/product-addition/7
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "product_id": 2,
+    "addition_id": 8,
+    "price": 16
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+tests {
+  test("Product addition updated", function() {
+    expect(res.getStatus()).to.equal(200);
+  });
+}

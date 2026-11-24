@@ -1,0 +1,29 @@
+meta {
+  name: 1-Create Product Addition
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/product-addition
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "product_id": 2,
+    "addition_id": 3,
+    "price": 15
+  }
+}
+
+assert {
+  res.status: in [201, 409]
+}
+
+tests {
+  test("Product addition create request", function() {
+    expect(res.getStatus()).to.be.oneOf([201, 409]);
+  });
+}
