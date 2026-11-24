@@ -5,6 +5,7 @@ import { validationMiddle } from "../../middleware/validation.middle.js";
 import apiAuth from "../../middleware/apiAuth.middelware.js";
 import productController from "./product.controller.js";
 import productValidation from "./product.validation.js";
+import { uploadMedia } from "../../services/uploadMedia.js";
 const router = Router();
 const managerAccess = [
   apiAuth,
@@ -15,6 +16,7 @@ const managerAccess = [
 router.post(
   "/",
   ...managerAccess,
+  uploadMedia().single("food_pic"),
   validationMiddle(productValidation.createProductSchema),
   productController.createProduct,
 );
@@ -31,6 +33,7 @@ router.get(
 router.put(
   "/:id",
   ...managerAccess,
+  uploadMedia().single("food_pic"),
   validationMiddle(productValidation.updateProductSchema),
   productController.updateProduct,
 );

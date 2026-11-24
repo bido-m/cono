@@ -5,9 +5,17 @@ import {
   successFetch,
   successDelete,
 } from "../../services/success.response.js";
+import v2 from "../../services/media.config.js";
 const createProduct = async (req, res, next) => {
   try {
-    const data = await productService.createProduct(req.body);
+    let image_url = null;
+    if (req.file) {
+      const {secure_url} = await v2.uploader.upload(req.file.path,{
+          folder:"e-comm/foods"
+      });
+      image_url = secure_url;
+    }
+    const data = await productService.createProduct(...req.body,image_url);
     successCreate({ res, data });
   } catch (error) {
     next(error);
@@ -32,8 +40,15 @@ const getProductById = async (req, res, next) => {
 };
 const updateProduct = async (req, res, next) => {
   try {
+    let image_url = null;
+    if (req.file) {
+      const {secure_url} = await v2.uploader.upload(req.file.path,{
+          folder:"e-comm/foods"
+      });
+      image_url = secure_url;
+    }
     const { id } = req.params;
-    const data = await productService.updateProduct(id, req.body);
+    const data = await productService.updateProduct(id, ...req.body,image_url);
     successUpdate({ res, data });
   } catch (error) {
     next(error);
