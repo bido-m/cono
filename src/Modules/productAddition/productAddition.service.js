@@ -1,6 +1,7 @@
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
 import { additionModel } from "../../DB/Models/addition.model.js";
+import { orderDetailAdditionModel } from "../../DB/Models/orderDetailAddition.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
 
@@ -32,11 +33,38 @@ const createProductAddition = async (data = {}) => {
 };
 
 const getAllProductAdditions = async () => {
-  return await productAdditionModel.findAll();
+  return await productAdditionModel.findAll({
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name", "image_url"],
+      },
+      {
+        model: additionModel,
+        as: "addition",
+        attributes: ["id", "name"],
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
 
 const getProductAdditionById = async (id) => {
-  const productAddition = await productAdditionModel.findByPk(id);
+  const productAddition = await productAdditionModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name", "image_url"],
+      },
+      {
+        model: additionModel,
+        as: "addition",
+        attributes: ["id", "name"],
+      },
+    ],
+  });
   if (!productAddition) {
     throw new AppError(
       404,
@@ -44,6 +72,25 @@ const getProductAdditionById = async (id) => {
     );
   }
   return productAddition;
+};
+
+const getAdditionsByProductId = async (productId) => {
+  const product = await productModel.findByPk(productId);
+  if (!product) {
+    throw new AppError(404, "المنتج المحدد غير موجود");
+  }
+
+  return await productAdditionModel.findAll({
+    where: { product_id: productId },
+    include: [
+      {
+        model: additionModel,
+        as: "addition",
+        attributes: ["id", "name"],
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
 
 const updateProductAddition = async (id, data = {}) => {
@@ -111,6 +158,16 @@ const deleteProductAddition = async (id) => {
     );
   }
 
+  const isUsed = await orderDetailAdditionModel.count({
+    where: { addition_id: productAddition.addition_id },
+  });
+  if (isUsed > 0) {
+    throw new AppError(
+      400,
+      "لا يمكن حذف هذه الإضافة لأنها مسجلة في تفاصيل طلبات سابقة",
+    );
+  }
+
   await productAddition.destroy();
   return true;
 };
@@ -119,6 +176,7 @@ export default {
   createProductAddition,
   getAllProductAdditions,
   getProductAdditionById,
+  getAdditionsByProductId,
   updateProductAddition,
   deleteProductAddition,
 };

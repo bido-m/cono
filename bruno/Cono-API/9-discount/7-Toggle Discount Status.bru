@@ -1,0 +1,16 @@
+meta {
+  name: 7-Toggle Discount Status
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/discount/2/toggle-status
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isDefined
+}

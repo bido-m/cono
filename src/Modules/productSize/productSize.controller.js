@@ -1,3 +1,4 @@
+//Elshaer
 import {
   successCreate,
   successUpdate,
@@ -5,6 +6,7 @@ import {
   successDelete,
 } from "../../services/success.response.js";
 import productSizeService from "./productSize.service.js";
+
 const createProductSize = async (req, res, next) => {
   try {
     const data = await productSizeService.createProductSize(req.body);
@@ -13,6 +15,7 @@ const createProductSize = async (req, res, next) => {
     next(error);
   }
 };
+
 const getAllProductSizes = async (req, res, next) => {
   try {
     const data = await productSizeService.getAllProductSizes();
@@ -21,6 +24,7 @@ const getAllProductSizes = async (req, res, next) => {
     next(error);
   }
 };
+
 const getProductSizeById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -30,6 +34,17 @@ const getProductSizeById = async (req, res, next) => {
     next(error);
   }
 };
+
+const getSizesByProductId = async (req, res, next) => {
+  try {
+    const { productId } = req.params;
+    const data = await productSizeService.getSizesByProductId(productId);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateProductSize = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -39,6 +54,7 @@ const updateProductSize = async (req, res, next) => {
     next(error);
   }
 };
+
 const deleteProductSize = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -48,10 +64,12 @@ const deleteProductSize = async (req, res, next) => {
     next(error);
   }
 };
+
 export default {
   createProductSize,
   getAllProductSizes,
   getProductSizeById,
+  getSizesByProductId,
   updateProductSize,
   deleteProductSize,
 };

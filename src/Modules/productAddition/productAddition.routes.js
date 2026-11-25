@@ -14,7 +14,7 @@ const managerAccess = [
 
 const router = Router();
 
-// Create
+// Create (Manager only)
 router.post(
   "/",
   ...managerAccess,
@@ -22,22 +22,30 @@ router.post(
   productAdditionController.createProductAddition,
 );
 
-// Get All
+// Get All (with product & addition details) - Public with apiAuth
 router.get(
   "/",
-  ...managerAccess,
+  apiAuth,
   productAdditionController.getAllProductAdditions,
 );
 
-// Get By Id
+// Get Additions By Product Id - Public with apiAuth
+router.get(
+  "/product/:productId",
+  apiAuth,
+  validationMiddle(productAdditionValidation.productIdSchema),
+  productAdditionController.getAdditionsByProductId,
+);
+
+// Get By Id - Public with apiAuth
 router.get(
   "/:id",
-  ...managerAccess,
+  apiAuth,
   validationMiddle(productAdditionValidation.IdSchema),
   productAdditionController.getProductAdditionById,
 );
 
-// Update
+// Update (Manager only)
 router.put(
   "/:id",
   ...managerAccess,
@@ -45,7 +53,7 @@ router.put(
   productAdditionController.updateProductAddition,
 );
 
-// Delete
+// Delete (Manager only)
 router.delete(
   "/:id",
   ...managerAccess,

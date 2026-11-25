@@ -1,3 +1,4 @@
+//Elshaer
 import {
   successCreate,
   successUpdate,
@@ -34,6 +35,16 @@ const getProductAdditionById = async (req, res, next) => {
   }
 };
 
+const getAdditionsByProductId = async (req, res, next) => {
+  try {
+    const { productId } = req.params;
+    const data = await productAdditionService.getAdditionsByProductId(productId);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateProductAddition = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -61,6 +72,7 @@ export default {
   createProductAddition,
   getAllProductAdditions,
   getProductAdditionById,
+  getAdditionsByProductId,
   updateProductAddition,
   deleteProductAddition,
 };

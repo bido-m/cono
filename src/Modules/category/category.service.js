@@ -1,9 +1,11 @@
 import { categoryModel } from "../../DB/Models/category.model.js";
 import { branchModel } from "../../DB/Models/branch.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
+import { sizeModel } from "../../DB/Models/size.model.js";
 import { discountModel } from "../../DB/Models/discount.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const createCategory = async (data = {}) => {
   const { branch_id, name } = data;
 
@@ -21,16 +23,91 @@ const createCategory = async (data = {}) => {
 
   return await categoryModel.create({ branch_id, name });
 };
+
 const getAllCategories = async () => {
-  return await categoryModel.findAll();
+  return await categoryModel.findAll({
+    include: [
+      {
+        model: branchModel,
+        as: "branch",
+        attributes: ["id", "name"],
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
+
 const getCategoryById = async (id) => {
-  const category = await categoryModel.findByPk(id);
+  const category = await categoryModel.findByPk(id, {
+    include: [
+      {
+        model: branchModel,
+        as: "branch",
+        attributes: ["id", "name"],
+      },
+    ],
+  });
   if (!category) {
     throw new AppError(404, "هذا الصنف غير موجود أو تم حذفه مسبقاً");
   }
   return category;
 };
+
+const getCategoryWithProducts = async (id) => {
+  const category = await categoryModel.findByPk(id, {
+    include: [
+      {
+        model: branchModel,
+        as: "branch",
+        attributes: ["id", "name"],
+      },
+      {
+        model: productModel,
+        as: "products",
+        include: [
+          {
+            model: sizeModel,
+            as: "sizes",
+            attributes: ["id", "size_name"],
+            through: { attributes: ["id", "price"] },
+          },
+        ],
+      },
+    ],
+  });
+  if (!category) {
+    throw new AppError(404, "هذا الصنف غير موجود أو تم حذفه مسبقاً");
+  }
+  return category;
+};
+
+const getFullMenu = async (branchId) => {
+  const whereClause = branchId ? { branch_id: branchId } : {};
+  return await categoryModel.findAll({
+    where: whereClause,
+    include: [
+      {
+        model: productModel,
+        as: "products",
+        where: { is_available: true },
+        required: false,
+        include: [
+          {
+            model: sizeModel,
+            as: "sizes",
+            attributes: ["id", "size_name"],
+            through: { attributes: ["id", "price"] },
+          },
+        ],
+      },
+    ],
+    order: [
+      ["id", "ASC"],
+      [{ model: productModel, as: "products" }, "id", "ASC"],
+    ],
+  });
+};
+
 const updateCategory = async (id, data = {}) => {
   const { branch_id, name } = data;
 
@@ -70,6 +147,7 @@ const updateCategory = async (id, data = {}) => {
 
   return category;
 };
+
 const deleteCategory = async (id) => {
   const category = await categoryModel.findByPk(id);
   if (!category) {
@@ -91,10 +169,13 @@ const deleteCategory = async (id) => {
   await category.destroy();
   return true;
 };
+
 export default {
   createCategory,
   getAllCategories,
   getCategoryById,
+  getCategoryWithProducts,
+  getFullMenu,
   updateCategory,
   deleteCategory,
 };

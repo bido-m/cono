@@ -1,3 +1,4 @@
+//Elshaer
 import {
   successCreate,
   successUpdate,
@@ -5,6 +6,7 @@ import {
   successDelete,
 } from "../../services/success.response.js";
 import discountService from "./discount.service.js";
+
 const createDiscount = async (req, res, next) => {
   try {
     const data = await discountService.createDiscount(req.body);
@@ -13,6 +15,7 @@ const createDiscount = async (req, res, next) => {
     next(error);
   }
 };
+
 const getAllDiscounts = async (req, res, next) => {
   try {
     const data = await discountService.getAllDiscounts();
@@ -21,6 +24,7 @@ const getAllDiscounts = async (req, res, next) => {
     next(error);
   }
 };
+
 const getDiscountById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -30,6 +34,16 @@ const getDiscountById = async (req, res, next) => {
     next(error);
   }
 };
+
+const getActiveDiscounts = async (req, res, next) => {
+  try {
+    const data = await discountService.getActiveDiscounts();
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateDiscount = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -39,6 +53,21 @@ const updateDiscount = async (req, res, next) => {
     next(error);
   }
 };
+
+const toggleDiscountStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await discountService.toggleDiscountStatus(id);
+    successUpdate({
+      res,
+      data,
+      message: `تم ${data.is_active ? "تفعيل" : "إلغاء تفعيل"} التخفيض بنجاح`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteDiscount = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -48,10 +77,13 @@ const deleteDiscount = async (req, res, next) => {
     next(error);
   }
 };
+
 export default {
   createDiscount,
   getAllDiscounts,
   getDiscountById,
+  getActiveDiscounts,
   updateDiscount,
+  toggleDiscountStatus,
   deleteDiscount,
 };

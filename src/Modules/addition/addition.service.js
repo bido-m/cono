@@ -1,7 +1,9 @@
 import { additionModel } from "../../DB/Models/addition.model.js";
+import { productModel } from "../../DB/Models/product.model.js";
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const createAddition = async (data = {}) => {
   const { name, is_available = true } = data;
 
@@ -12,17 +14,36 @@ const createAddition = async (data = {}) => {
 
   return await additionModel.create({ name, is_available });
 };
+
 const getAllAdditions = async () => {
-  return await additionModel.findAll();
+  return await additionModel.findAll({ order: [["id", "ASC"]] });
 };
+
 const getAdditionById = async (id) => {
   const addition = await additionModel.findByPk(id);
   if (!addition) {
     throw new AppError(404, "هذه الإضافة غير موجودة أو محذوفة مسبقاً");
   }
-
   return addition;
 };
+
+const getAdditionWithProducts = async (id) => {
+  const addition = await additionModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "products",
+        attributes: ["id", "product_name", "image_url"],
+        through: { attributes: ["id", "price"] },
+      },
+    ],
+  });
+  if (!addition) {
+    throw new AppError(404, "هذه الإضافة غير موجودة أو محذوفة مسبقاً");
+  }
+  return addition;
+};
+
 const updateAddition = async (id, data = {}) => {
   const { name, is_available = true } = data;
 
@@ -52,6 +73,17 @@ const updateAddition = async (id, data = {}) => {
   await addition.save();
   return addition;
 };
+
+const toggleAdditionStatus = async (id) => {
+  const addition = await additionModel.findByPk(id);
+  if (!addition) {
+    throw new AppError(404, "الإضافة غير موجودة أو محذوفة مسبقاً");
+  }
+  addition.is_available = !addition.is_available;
+  await addition.save();
+  return addition;
+};
+
 const deleteAddition = async (id) => {
   const addition = await additionModel.findByPk(id);
   if (!addition) {
@@ -71,10 +103,13 @@ const deleteAddition = async (id) => {
   await addition.destroy();
   return true;
 };
+
 export default {
   createAddition,
   getAllAdditions,
   getAdditionById,
+  getAdditionWithProducts,
   updateAddition,
+  toggleAdditionStatus,
   deleteAddition,
 };

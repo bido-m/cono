@@ -1,3 +1,4 @@
+//Elshaer
 import productService from "./product.service.js";
 import {
   successCreate,
@@ -6,6 +7,7 @@ import {
   successDelete,
 } from "../../services/success.response.js";
 import v2 from "../../services/media.config.js";
+
 const createProduct = async (req, res, next) => {
   try {
     let image_url = req.body.image_url || null;
@@ -24,6 +26,7 @@ const createProduct = async (req, res, next) => {
     next(error);
   }
 };
+
 const getAllProducts = async (req, res, next) => {
   try {
     const data = await productService.getAllProducts();
@@ -32,6 +35,7 @@ const getAllProducts = async (req, res, next) => {
     next(error);
   }
 };
+
 const getProductById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -41,6 +45,46 @@ const getProductById = async (req, res, next) => {
     next(error);
   }
 };
+
+const getProductFullDetails = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await productService.getProductFullDetails(id);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getProductAdditions = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await productService.getProductAdditions(id);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getProductsWithSizes = async (req, res, next) => {
+  try {
+    const data = await productService.getProductsWithSizes();
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getProductsByCategory = async (req, res, next) => {
+  try {
+    const { categoryId } = req.params;
+    const data = await productService.getProductsByCategory(categoryId);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateProduct = async (req, res, next) => {
   try {
     let image_url = req.body.image_url;
@@ -60,6 +104,21 @@ const updateProduct = async (req, res, next) => {
     next(error);
   }
 };
+
+const toggleProductStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await productService.toggleProductStatus(id);
+    successUpdate({
+      res,
+      data,
+      message: `تم ${data.is_available ? "تفعيل" : "إيقاف"} توفر المنتج بنجاح`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteProduct = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -69,10 +128,16 @@ const deleteProduct = async (req, res, next) => {
     next(error);
   }
 };
+
 export default {
   createProduct,
   getAllProducts,
   getProductById,
+  getProductFullDetails,
+  getProductAdditions,
+  getProductsWithSizes,
+  getProductsByCategory,
   updateProduct,
+  toggleProductStatus,
   deleteProduct,
 };

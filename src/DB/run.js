@@ -54,6 +54,34 @@ productSizeModel.belongsTo(sizeModel, { foreignKey: "size_id", as: "size" });
 additionModel.hasMany(productAdditionModel, { foreignKey: "addition_id", as: "productAdditions" });
 productAdditionModel.belongsTo(additionModel, { foreignKey: "addition_id", as: "addition" });
 
+// Many-to-Many: Product <-> Size through productSize
+productModel.belongsToMany(sizeModel, {
+  through: productSizeModel,
+  foreignKey: "product_id",
+  otherKey: "size_id",
+  as: "sizes",
+});
+sizeModel.belongsToMany(productModel, {
+  through: productSizeModel,
+  foreignKey: "size_id",
+  otherKey: "product_id",
+  as: "products",
+});
+
+// Many-to-Many: Product <-> Addition through productAddition
+productModel.belongsToMany(additionModel, {
+  through: productAdditionModel,
+  foreignKey: "product_id",
+  otherKey: "addition_id",
+  as: "additions",
+});
+additionModel.belongsToMany(productModel, {
+  through: productAdditionModel,
+  foreignKey: "addition_id",
+  otherKey: "product_id",
+  as: "products",
+});
+
 additionModel.hasMany(orderDetailAdditionModel, { foreignKey: "addition_id", as: "orderDetailAdditions" });
 orderDetailAdditionModel.belongsTo(additionModel, { foreignKey: "addition_id", as: "addition" });
 

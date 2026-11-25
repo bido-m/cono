@@ -1,3 +1,4 @@
+//Elshaer
 import {
   successCreate,
   successUpdate,
@@ -5,6 +6,7 @@ import {
   successDelete,
 } from "../../services/success.response.js";
 import sizeService from "./size.service.js";
+
 const creatSize = async (req, res, next) => {
   try {
     const data = await sizeService.creatSize(req.body);
@@ -13,6 +15,7 @@ const creatSize = async (req, res, next) => {
     next(error);
   }
 };
+
 const getAllSizes = async (req, res, next) => {
   try {
     const data = await sizeService.getAllSizes();
@@ -21,6 +24,7 @@ const getAllSizes = async (req, res, next) => {
     next(error);
   }
 };
+
 const getSizeById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -30,6 +34,17 @@ const getSizeById = async (req, res, next) => {
     next(error);
   }
 };
+
+const getSizeWithProducts = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await sizeService.getSizeWithProducts(id);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateSize = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -39,6 +54,21 @@ const updateSize = async (req, res, next) => {
     next(error);
   }
 };
+
+const toggleSizeStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await sizeService.toggleSizeStatus(id);
+    successUpdate({
+      res,
+      data,
+      message: `تم ${data.is_available ? "تفعيل" : "إيقاف"} الحجم بنجاح`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteSize = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -48,10 +78,13 @@ const deleteSize = async (req, res, next) => {
     next(error);
   }
 };
+
 export default {
   creatSize,
   getAllSizes,
   getSizeById,
+  getSizeWithProducts,
   updateSize,
+  toggleSizeStatus,
   deleteSize,
 };

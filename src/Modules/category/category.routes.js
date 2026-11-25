@@ -5,44 +5,66 @@ import { authentication } from "../../middleware/authentication.middle.js";
 import { validationMiddle } from "../../middleware/validation.middle.js";
 import apiAuth from "../../middleware/apiAuth.middelware.js";
 import categoryValidation from "./category.validation.js";
+
 const router = Router();
 const managerAccess = [
   apiAuth,
   authentication,
   authorization(["admin", "branch_manager"]),
 ];
-// create route
+
+// Create Category (Manager only)
 router.post(
   "/",
   ...managerAccess,
   validationMiddle(categoryValidation.createCategorySchema),
   categoryController.createCategory,
 );
-// getAll
+
+// Get All Categories (with branch details) - Public with apiAuth
 router.get(
   "/",
-  ...managerAccess,
+  apiAuth,
   categoryController.getAllCategories,
 );
-// get by id
+
+// Get Full Menu (Categories + Products + Sizes & Prices) - Public with apiAuth (optional ?branchId=1)
+router.get(
+  "/menu",
+  apiAuth,
+  categoryController.getFullMenu,
+);
+
+// Get Category With Its Products - Public with apiAuth
+router.get(
+  "/:id/products",
+  apiAuth,
+  validationMiddle(categoryValidation.getOrDeleteCategorySchema),
+  categoryController.getCategoryWithProducts,
+);
+
+// Get Category by Id - Public with apiAuth
 router.get(
   "/:id",
-  ...managerAccess,
+  apiAuth,
   validationMiddle(categoryValidation.getOrDeleteCategorySchema),
   categoryController.getCategoryById,
 );
-// update
+
+// Update Category (Manager only)
 router.put(
   "/:id",
   ...managerAccess,
   validationMiddle(categoryValidation.updateCategorySchema),
   categoryController.updateCategory,
 );
-// delete
+
+// Delete Category (Manager only)
 router.delete(
   "/:id",
   ...managerAccess,
   validationMiddle(categoryValidation.getOrDeleteCategorySchema),
   categoryController.deleteCategory,
 );
+
 export default router;

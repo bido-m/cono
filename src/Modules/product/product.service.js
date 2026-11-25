@@ -1,7 +1,14 @@
 import { productModel } from "../../DB/Models/product.model.js";
 import { categoryModel } from "../../DB/Models/category.model.js";
+import { sizeModel } from "../../DB/Models/size.model.js";
+import { additionModel } from "../../DB/Models/addition.model.js";
+import { discountModel } from "../../DB/Models/discount.model.js";
+import { productSizeModel } from "../../DB/Models/productSize.model.js";
+import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
+import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const createProduct = async (data = {}) => {
   const {
     category_id,
@@ -31,16 +38,128 @@ const createProduct = async (data = {}) => {
     is_available,
   });
 };
+
 const getAllProducts = async () => {
-  return await productModel.findAll();
+  return await productModel.findAll({
+    include: [
+      {
+        model: categoryModel,
+        as: "category",
+        attributes: ["id", "name"],
+      },
+      {
+        model: sizeModel,
+        as: "sizes",
+        attributes: ["id", "size_name"],
+        through: { attributes: ["id", "price"] },
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
+
 const getProductById = async (id) => {
-  const product = await productModel.findByPk(id);
+  const product = await productModel.findByPk(id, {
+    include: [
+      {
+        model: categoryModel,
+        as: "category",
+        attributes: ["id", "name"],
+      },
+      {
+        model: sizeModel,
+        as: "sizes",
+        attributes: ["id", "size_name", "is_available"],
+        through: { attributes: ["id", "price"] },
+      },
+      {
+        model: additionModel,
+        as: "additions",
+        attributes: ["id", "name", "is_available"],
+        through: { attributes: ["id", "price"] },
+      },
+      {
+        model: discountModel,
+        as: "discounts",
+        where: { is_active: true },
+        required: false,
+      },
+    ],
+  });
+
   if (!product) {
     throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
   }
   return product;
 };
+
+const getProductFullDetails = async (id) => {
+  return await getProductById(id);
+};
+
+const getProductAdditions = async (id) => {
+  const product = await productModel.findByPk(id, {
+    attributes: ["id", "product_name"],
+    include: [
+      {
+        model: additionModel,
+        as: "additions",
+        attributes: ["id", "name", "is_available"],
+        required: false,
+        through: {
+          attributes: ["id", "price"],
+        },
+      },
+    ],
+  });
+
+  if (!product) {
+    throw new AppError(404, "المنتج غير موجود أو تم حذفه مسبقاً");
+  }
+
+  return product;
+};
+
+const getProductsWithSizes = async () => {
+  const products = await productModel.findAll({
+    attributes: ["id", "product_name", "image_url", "is_available"],
+    include: [
+      {
+        model: sizeModel,
+        as: "sizes",
+        attributes: ["id", "size_name"],
+        required: true,
+        through: {
+          attributes: ["id", "price"],
+        },
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
+
+  return products;
+};
+
+const getProductsByCategory = async (categoryId) => {
+  const category = await categoryModel.findByPk(categoryId);
+  if (!category) {
+    throw new AppError(404, "الصنف المحدد غير موجود");
+  }
+
+  return await productModel.findAll({
+    where: { category_id: categoryId },
+    include: [
+      {
+        model: sizeModel,
+        as: "sizes",
+        attributes: ["id", "size_name"],
+        through: { attributes: ["id", "price"] },
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
+};
+
 const updateProduct = async (id, data = {}) => {
   const {
     category_id,
@@ -91,17 +210,54 @@ const updateProduct = async (id, data = {}) => {
   await product.save();
   return product;
 };
-const deleteProduct = async (id) => {
-  const deletedProduct = await productModel.destroy({ where: { id } });
-  if (!deletedProduct) {
+
+const toggleProductStatus = async (id) => {
+  const product = await productModel.findByPk(id);
+  if (!product) {
     throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
   }
+  product.is_available = !product.is_available;
+  await product.save();
+  return product;
+};
+
+const deleteProduct = async (id) => {
+  const product = await productModel.findByPk(id);
+  if (!product) {
+    throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
+  }
+
+  const isUsedInOrders = await orderDetailsModel.count({
+    where: { product_id: id },
+  });
+
+  if (isUsedInOrders > 0) {
+    throw new AppError(
+      400,
+      "لا يمكن حذف هذا المنتج لأنه مسجل في طلبات سابقة، يمكنك إيقاف توفره (is_available: false) بدلاً من حذفه للحفاظ على سجلات الطلبات",
+    );
+  }
+
+  // Delete pivot associations cleanly
+  await Promise.all([
+    productSizeModel.destroy({ where: { product_id: id } }),
+    productAdditionModel.destroy({ where: { product_id: id } }),
+    discountModel.destroy({ where: { product_id: id } }),
+  ]);
+
+  await product.destroy();
   return true;
 };
+
 export default {
   createProduct,
   getAllProducts,
   getProductById,
+  getProductFullDetails,
+  getProductAdditions,
+  getProductsWithSizes,
+  getProductsByCategory,
   updateProduct,
+  toggleProductStatus,
   deleteProduct,
 };

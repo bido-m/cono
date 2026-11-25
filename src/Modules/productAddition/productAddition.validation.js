@@ -12,7 +12,19 @@ export const IdSchema = {
   }),
 };
 
-// 2. createProductAdditionSchema
+// 2. productIdSchema
+export const productIdSchema = {
+  params: Joi.object({
+    productId: Joi.number().integer().positive().required().messages({
+      "any.required": "معرّف المنتج مطلوب في الرابط",
+      "number.base": "معرّف المنتج يجب أن يكون رقماً",
+      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
+      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    }),
+  }),
+};
+
+// 3. createProductAdditionSchema
 export const createProductAdditionSchema = {
   body: Joi.object({
     product_id: Joi.number().integer().positive().required().messages({
@@ -36,7 +48,7 @@ export const createProductAdditionSchema = {
   }),
 };
 
-// 3. updateProductAdditionSchema
+// 4. updateProductAdditionSchema
 export const updateProductAdditionSchema = {
   params: Joi.object({
     id: Joi.number().integer().positive().required().messages({
@@ -73,6 +85,7 @@ export const updateProductAdditionSchema = {
 
 export default {
   IdSchema,
+  productIdSchema,
   createProductAdditionSchema,
   updateProductAdditionSchema,
 };

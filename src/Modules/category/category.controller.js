@@ -1,3 +1,4 @@
+//Elshaer
 import categoryService from "./category.service.js";
 import {
   successCreate,
@@ -5,6 +6,7 @@ import {
   successFetch,
   successDelete,
 } from "../../services/success.response.js";
+
 const createCategory = async (req, res, next) => {
   try {
     const data = await categoryService.createCategory(req.body);
@@ -13,6 +15,7 @@ const createCategory = async (req, res, next) => {
     next(error);
   }
 };
+
 const getAllCategories = async (req, res, next) => {
   try {
     const data = await categoryService.getAllCategories();
@@ -21,6 +24,7 @@ const getAllCategories = async (req, res, next) => {
     next(error);
   }
 };
+
 const getCategoryById = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -30,6 +34,27 @@ const getCategoryById = async (req, res, next) => {
     next(error);
   }
 };
+
+const getCategoryWithProducts = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await categoryService.getCategoryWithProducts(id);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getFullMenu = async (req, res, next) => {
+  try {
+    const { branchId } = req.query;
+    const data = await categoryService.getFullMenu(branchId);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const updateCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -39,6 +64,7 @@ const updateCategory = async (req, res, next) => {
     next(error);
   }
 };
+
 const deleteCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -48,10 +74,13 @@ const deleteCategory = async (req, res, next) => {
     next(error);
   }
 };
+
 export default {
   createCategory,
   getAllCategories,
   getCategoryById,
+  getCategoryWithProducts,
+  getFullMenu,
   updateCategory,
   deleteCategory,
 };

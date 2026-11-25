@@ -4,6 +4,7 @@ import { discountModel } from "../../DB/Models/discount.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const createDiscount = async (data = {}) => {
   const {
     name,
@@ -57,16 +58,85 @@ const createDiscount = async (data = {}) => {
     is_active,
   });
 };
+
 const getAllDiscounts = async () => {
-  return await discountModel.findAll();
+  return await discountModel.findAll({
+    include: [
+      {
+        model: categoryModel,
+        as: "category",
+        attributes: ["id", "name"],
+      },
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name"],
+        required: false,
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
+
 const getDiscountById = async (id) => {
-  const discount = await discountModel.findByPk(id);
+  const discount = await discountModel.findByPk(id, {
+    include: [
+      {
+        model: categoryModel,
+        as: "category",
+        attributes: ["id", "name"],
+      },
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name"],
+        required: false,
+      },
+    ],
+  });
   if (!discount) {
     throw new AppError(404, "التخفيض المطلوب غير موجود او تم مسحه مسبقاً");
   }
   return discount;
 };
+
+const getActiveDiscounts = async () => {
+  const now = new Date();
+  return await discountModel.findAll({
+    where: {
+      is_active: true,
+      [Op.and]: [
+        {
+          [Op.or]: [
+            { starts_at: null },
+            { starts_at: { [Op.lte]: now } },
+          ],
+        },
+        {
+          [Op.or]: [
+            { ends_at: null },
+            { ends_at: { [Op.gte]: now } },
+          ],
+        },
+      ],
+    },
+    include: [
+      {
+        model: categoryModel,
+        as: "category",
+        attributes: ["id", "name"],
+      },
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name"],
+        required: false,
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
+};
+
 const updateDiscount = async (id, data = {}) => {
   const {
     name,
@@ -87,7 +157,7 @@ const updateDiscount = async (id, data = {}) => {
   discount.set({
     name,
     category_id,
-    product_id,
+    product_id: product_id || null,
     type,
     value,
     starts_at,
@@ -102,16 +172,14 @@ const updateDiscount = async (id, data = {}) => {
   if (discount.changed("category_id")) {
     const existCategory = await categoryModel.findByPk(category_id);
     if (!existCategory) {
-      throw new AppError(404, "الصنف الجديد غير موجود");
+      throw new AppError(404, "الصنف غير موجود");
     }
   }
 
-  if (
-    discount.product_id &&
-    (discount.changed("product_id") || discount.changed("category_id"))
-  ) {
+  if (discount.changed("product_id") && product_id) {
+    const effectiveCategoryId = discount.category_id;
     const existProduct = await productModel.findOne({
-      where: { id: discount.product_id, category_id: discount.category_id },
+      where: { id: product_id, category_id: effectiveCategoryId },
       attributes: ["id"],
     });
     if (!existProduct) {
@@ -145,6 +213,17 @@ const updateDiscount = async (id, data = {}) => {
   await discount.save();
   return discount;
 };
+
+const toggleDiscountStatus = async (id) => {
+  const discount = await discountModel.findByPk(id);
+  if (!discount) {
+    throw new AppError(404, "التخفيض المطلوب غير موجود أو تم مسحه مسبقاً");
+  }
+  discount.is_active = !discount.is_active;
+  await discount.save();
+  return discount;
+};
+
 const deleteDiscount = async (id) => {
   const discount = await discountModel.findByPk(id);
   if (!discount) {
@@ -165,10 +244,13 @@ const deleteDiscount = async (id) => {
   await discount.destroy();
   return true;
 };
+
 export default {
   createDiscount,
   getAllDiscounts,
   getDiscountById,
+  getActiveDiscounts,
   updateDiscount,
+  toggleDiscountStatus,
   deleteDiscount,
 };

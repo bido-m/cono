@@ -1,0 +1,16 @@
+meta {
+  name: 6-Get Full Menu
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/category/menu
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isDefined
+}

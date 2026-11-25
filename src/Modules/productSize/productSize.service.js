@@ -4,6 +4,7 @@ import { sizeModel } from "../../DB/Models/size.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const createProductSize = async (data = {}) => {
   const { size_id, product_id, price } = data;
 
@@ -26,11 +27,40 @@ const createProductSize = async (data = {}) => {
 
   return await productSizeModel.create({ product_id, size_id, price });
 };
+
 const getAllProductSizes = async () => {
-  return await productSizeModel.findAll();
+  return await productSizeModel.findAll({
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name", "image_url"],
+      },
+      {
+        model: sizeModel,
+        as: "size",
+        attributes: ["id", "size_name"],
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
 };
+
 const getProductSizeById = async (id) => {
-  const productSize = await productSizeModel.findByPk(id);
+  const productSize = await productSizeModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        attributes: ["id", "product_name", "image_url"],
+      },
+      {
+        model: sizeModel,
+        as: "size",
+        attributes: ["id", "size_name"],
+      },
+    ],
+  });
   if (!productSize) {
     throw new AppError(
       404,
@@ -39,6 +69,26 @@ const getProductSizeById = async (id) => {
   }
   return productSize;
 };
+
+const getSizesByProductId = async (productId) => {
+  const product = await productModel.findByPk(productId);
+  if (!product) {
+    throw new AppError(404, "المنتج المحدد غير موجود");
+  }
+
+  return await productSizeModel.findAll({
+    where: { product_id: productId },
+    include: [
+      {
+        model: sizeModel,
+        as: "size",
+        attributes: ["id", "size_name"],
+      },
+    ],
+    order: [["id", "ASC"]],
+  });
+};
+
 const updateProductSize = async (id, data = {}) => {
   const { size_id, product_id, price } = data;
 
@@ -90,6 +140,7 @@ const updateProductSize = async (id, data = {}) => {
   await productSize.save();
   return productSize;
 };
+
 const deleteProductSize = async (id) => {
   const productSize = await productSizeModel.findByPk(id);
   if (!productSize) {
@@ -110,10 +161,12 @@ const deleteProductSize = async (id) => {
   await productSize.destroy();
   return true;
 };
+
 export default {
   createProductSize,
   getAllProductSizes,
   getProductSizeById,
+  getSizesByProductId,
   updateProductSize,
   deleteProductSize,
 };

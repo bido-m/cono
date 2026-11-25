@@ -1,3 +1,4 @@
+//Elshaer
 import {
   successCreate,
   successUpdate,
@@ -8,7 +9,7 @@ import additionService from "./addition.service.js";
 
 const createAddition = async (req, res, next) => {
   try {
-    const data =await additionService.createAddition(req.body);
+    const data = await additionService.createAddition(req.body);
     successCreate({ res, data });
   } catch (error) {
     next(error);
@@ -17,7 +18,7 @@ const createAddition = async (req, res, next) => {
 
 const getAllAdditions = async (req, res, next) => {
   try {
-    const data =await additionService.getAllAdditions();
+    const data = await additionService.getAllAdditions();
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -27,7 +28,17 @@ const getAllAdditions = async (req, res, next) => {
 const getAdditionById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data =await additionService.getAdditionById(id);
+    const data = await additionService.getAdditionById(id);
+    successFetch({ res, data });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getAdditionWithProducts = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await additionService.getAdditionWithProducts(id);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -44,6 +55,20 @@ const updateAddition = async (req, res, next) => {
   }
 };
 
+const toggleAdditionStatus = async (req, res, next) => {
+  try {
+    const { id } = req.params;
+    const data = await additionService.toggleAdditionStatus(id);
+    successUpdate({
+      res,
+      data,
+      message: `تم ${data.is_available ? "تفعيل" : "إيقاف"} الإضافة بنجاح`,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const deleteAddition = async (req, res, next) => {
   try {
     const { id } = req.params;
@@ -54,11 +79,12 @@ const deleteAddition = async (req, res, next) => {
   }
 };
 
-
 export default {
-    createAddition,
-    getAllAdditions,
-    getAdditionById,
-    updateAddition,
-    deleteAddition,
+  createAddition,
+  getAllAdditions,
+  getAdditionById,
+  getAdditionWithProducts,
+  updateAddition,
+  toggleAdditionStatus,
+  deleteAddition,
 };

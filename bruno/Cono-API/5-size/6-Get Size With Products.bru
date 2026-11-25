@@ -1,0 +1,16 @@
+meta {
+  name: 6-Get Size With Products
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/size/2/products
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isDefined
+}

@@ -1,4 +1,5 @@
 import Joi from "joi";
+
 export const IdSchema = {
   params: Joi.object({
     id: Joi.number().integer().positive().required().messages({
@@ -9,6 +10,18 @@ export const IdSchema = {
     }),
   }),
 };
+
+export const categoryIdSchema = {
+  params: Joi.object({
+    categoryId: Joi.number().integer().positive().required().messages({
+      "any.required": "معرّف الصنف مطلوب في الرابط",
+      "number.base": "معرّف الصنف يجب أن يكون رقماً",
+      "number.integer": "معرّف الصنف يجب أن يكون عدداً صحيحاً",
+      "number.positive": "معرّف الصنف يجب أن يكون رقماً موجباً أكبر من الصفر",
+    }),
+  }),
+};
+
 export const createProductSchema = {
   body: Joi.object({
     category_id: Joi.number().integer().positive().required().messages({
@@ -41,6 +54,7 @@ export const createProductSchema = {
     }),
   }),
 };
+
 export const updateProductSchema = {
   params: Joi.object({
     id: Joi.number().integer().positive().required().messages({
@@ -84,8 +98,10 @@ export const updateProductSchema = {
       "object.min": "يجب إرسال حقل واحد على الأقل لتعديل بيانات المنتج",
     }),
 };
+
 export default {
   IdSchema,
+  categoryIdSchema,
   createProductSchema,
   updateProductSchema,
 };

@@ -1,7 +1,9 @@
 import { sizeModel } from "../../DB/Models/size.model.js";
+import { productModel } from "../../DB/Models/product.model.js";
 import { productSizeModel } from "../../DB/Models/productSize.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { Op } from "sequelize";
+
 const creatSize = async (data = {}) => {
   const { size_name, is_available = true } = data;
 
@@ -12,9 +14,11 @@ const creatSize = async (data = {}) => {
 
   return await sizeModel.create({ size_name, is_available });
 };
+
 const getAllSizes = async () => {
-  return await sizeModel.findAll();
+  return await sizeModel.findAll({ order: [["id", "ASC"]] });
 };
+
 const getSizeById = async (id) => {
   const size = await sizeModel.findByPk(id);
   if (!size) {
@@ -22,6 +26,24 @@ const getSizeById = async (id) => {
   }
   return size;
 };
+
+const getSizeWithProducts = async (id) => {
+  const size = await sizeModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "products",
+        attributes: ["id", "product_name", "image_url"],
+        through: { attributes: ["id", "price"] },
+      },
+    ],
+  });
+  if (!size) {
+    throw new AppError(404, "الحجم غير موجود او تم حذفه مسبقاً");
+  }
+  return size;
+};
+
 const updateSize = async (id, data = {}) => {
   const { size_name, is_available = true } = data;
 
@@ -52,6 +74,17 @@ const updateSize = async (id, data = {}) => {
   await size.save();
   return size;
 };
+
+const toggleSizeStatus = async (id) => {
+  const size = await sizeModel.findByPk(id);
+  if (!size) {
+    throw new AppError(404, "هذا الحجم غير موجود او تم حذفه مسبقاً");
+  }
+  size.is_available = !size.is_available;
+  await size.save();
+  return size;
+};
+
 const deleteSize = async (id) => {
   const size = await sizeModel.findByPk(id);
   if (!size) {
@@ -72,10 +105,13 @@ const deleteSize = async (id) => {
   await size.destroy();
   return true;
 };
+
 export default {
   creatSize,
   getAllSizes,
   getSizeById,
+  getSizeWithProducts,
   updateSize,
+  toggleSizeStatus,
   deleteSize,
 };

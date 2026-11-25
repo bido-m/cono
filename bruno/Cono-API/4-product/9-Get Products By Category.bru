@@ -1,0 +1,16 @@
+meta {
+  name: 9-Get Products By Category
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/product/category/2
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isDefined
+}

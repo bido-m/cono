@@ -1,0 +1,16 @@
+meta {
+  name: 7-Get Product Full Details
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/product/2/details
+  body: none
+  auth: none
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isDefined
+}

@@ -14,7 +14,7 @@ const managerAccess = [
   authorization(["admin", "branch_manager"]),
 ];
 
-// Create
+// Create (Manager only)
 router.post(
   "/",
   ...managerAccess,
@@ -22,18 +22,26 @@ router.post(
   additionController.createAddition,
 );
 
-// Get All
-router.get("/", ...managerAccess, additionController.getAllAdditions);
+// Get All - Public with apiAuth
+router.get("/", apiAuth, additionController.getAllAdditions);
 
-// Get By ID
+// Get Addition with Products - Public with apiAuth
+router.get(
+  "/:id/products",
+  apiAuth,
+  validationMiddle(additionSchema.IdSchema),
+  additionController.getAdditionWithProducts,
+);
+
+// Get By ID - Public with apiAuth
 router.get(
   "/:id",
-  ...managerAccess,
+  apiAuth,
   validationMiddle(additionSchema.IdSchema),
   additionController.getAdditionById,
 );
 
-// Update
+// Update (Manager only)
 router.put(
   "/:id",
   ...managerAccess,
@@ -41,7 +49,15 @@ router.put(
   additionController.updateAddition,
 );
 
-// Delete
+// Toggle Addition Availability (Manager only)
+router.patch(
+  "/:id/toggle-status",
+  ...managerAccess,
+  validationMiddle(additionSchema.IdSchema),
+  additionController.toggleAdditionStatus,
+);
+
+// Delete (Manager only)
 router.delete(
   "/:id",
   ...managerAccess,
