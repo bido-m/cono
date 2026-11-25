@@ -9,12 +9,12 @@ const router = Router();
 
 router.route("/")
 .post(authentication,authorization(["admin"]),validationMiddle(branchSchema),branch.add)
-.get(branch.getAll);
+.get(authentication,authorization(["admin"]),branch.getAll);
 
 router.route("/:id")
-.get(branch.getOne)
-.put(validationMiddle(branchSchema),branch.update)
-.patch(branch.switchAccept)
-.delete(branch.remove);
+.get(authentication,authorization(["admin"]),branch.getOne)
+.put(authentication,authorization(["admin"]),validationMiddle(branchSchema),branch.update)
+.patch(authentication,authorization(["admin"]),branch.switchAccept)
+.delete(authentication,authorization(["admin"]),branch.remove);
 
 export default router;

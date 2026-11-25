@@ -8,13 +8,13 @@ import { deliveryZoneSchema, updateDeliverySchema } from "./deliveryZone.validat
 const router = Router();
 
 router.route("/")
-.post(validationMiddle(deliveryZoneSchema),deliveryZone.add)
-.get(deliveryZone.getAll);
+.post(authentication,authorization(["admin","branch_manager"]),validationMiddle(deliveryZoneSchema),deliveryZone.add)
+.get(authentication,authorization(["admin","branch_manager"]),deliveryZone.getAll);
 
 router.route("/:id")
-.get(deliveryZone.getOne)
-.put(validationMiddle(updateDeliverySchema),deliveryZone.update)
-.patch(deliveryZone.switchAvailable)
-.delete(deliveryZone.remove);
+.get(authentication,authorization(["admin","branch_manager"]),deliveryZone.getOne)
+.put(authentication,authorization(["admin","branch_manager"]),validationMiddle(updateDeliverySchema),deliveryZone.update)
+.patch(authentication,authorization(["admin","branch_manager"]),deliveryZone.switchAvailable)
+.delete(authentication,authorization(["admin","branch_manager"]),deliveryZone.remove);
 
 export default router;
