@@ -6,6 +6,7 @@ export const productAdditionModel = sequelize.define(
   {
     id: {
       type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
     product_id: {

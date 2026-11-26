@@ -6,6 +6,7 @@ export const orderDetailsModel = sequelize.define(
   {
     id: {
       type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
     order_id: {

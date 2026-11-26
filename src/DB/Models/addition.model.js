@@ -4,6 +4,7 @@ import { sequelize } from "../connection.js";
 export const additionModel = sequelize.define("addition", {
     id: {
         type: DataTypes.UUID,
+        defaultValue: DataTypes.UUIDV4,
         primaryKey: true
     },
     name: {

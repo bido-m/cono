@@ -112,7 +112,7 @@ const update = async (req, res, next) => {
 const remove = async (req, res, next) => {
   try {
     const { id } = req.params;
-    if (req.user && Number(req.user.id) === Number(id)) {
+    if (req.user && req.user.id === id) {
       throw new AppError(400, "You cannot delete your own account!");
     }
     const deletedCount = await userModel.destroy({ where: { id } });

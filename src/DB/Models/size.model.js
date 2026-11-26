@@ -6,6 +6,7 @@ export const sizeModel = sequelize.define(
   {
     id: {
       type: DataTypes.UUID,
+      defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
     size_name: {
