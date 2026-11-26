@@ -1,0 +1,24 @@
+meta {
+  name: Get My Profile
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/user/profile
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{managerToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin or Branch Manager. Returns the authenticated user's profile without password.
+}

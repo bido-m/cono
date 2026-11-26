@@ -1,0 +1,35 @@
+meta {
+  name: Toggle Branch Accept Order
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/branch/{{branchId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.accept_order === false) {
+    const axios = require("axios");
+    await axios.patch(
+      bru.getEnvVar("baseUrl") + "/branch/" + bru.getEnvVar("branchId"),
+      {},
+      { headers: { x: bru.getEnvVar("adminToken") } }
+    );
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.accept_order: isBoolean
+}
+
+docs {
+  Admin only. Toggles `accept_order`. Restores `accept_order: true` in post-response so downstream order tests succeed.
+}

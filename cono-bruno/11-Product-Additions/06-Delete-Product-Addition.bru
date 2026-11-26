@@ -1,0 +1,54 @@
+meta {
+  name: Delete Product Addition
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/product-addition/{{deleteProductAdditionId}}
+  body: none
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+  const h = { Authorization: basicHeader, x: bru.getEnvVar("adminToken") };
+  const aRes = await axios.post(bru.getEnvVar("baseUrl") + "/addition", { name: "DelAdd " + Date.now() }, { headers: h });
+  const tempAddId = aRes.data.data.id;
+  const paRes = await axios.post(bru.getEnvVar("baseUrl") + "/product-addition", {
+    product_id: Number(bru.getEnvVar("productId")),
+    addition_id: tempAddId,
+    price: 10
+  }, { headers: h });
+  bru.setVar("deleteProductAdditionId", String(paRes.data.data.id));
+  bru.setVar("cleanupTempAdditionId", String(tempAddId));
+}
+
+script:post-response {
+  const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+  const aid = bru.getVar("cleanupTempAdditionId");
+  if (aid) {
+    await axios.delete(bru.getEnvVar("baseUrl") + "/addition/" + aid, {
+      headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") }
+    });
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Manager + Basic Auth. Creates a temporary addition + product-addition link, deletes the link, and cleans up the temporary addition.
+}

@@ -1,0 +1,39 @@
+meta {
+  name: Delete Category
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/category/{{deleteCategoryId}}
+  body: none
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+  const res = await axios.post(
+    bru.getEnvVar("baseUrl") + "/category",
+    { name: "Temp Cat " + Date.now(), branch_id: Number(bru.getEnvVar("branchId")) },
+    { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+  );
+  bru.setVar("deleteCategoryId", String(res.data.data.id));
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Manager + Basic Auth. Cannot delete a category that has products or discounts.
+}

@@ -1,0 +1,34 @@
+meta {
+  name: Update User
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/user/{{managerUserId}}
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "first_name": "{{updatedFirstName}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedFirstName", "Mgr" + String(Date.now()).slice(-4));
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin or Branch Manager. Requires at least one field (`first_name`, `last_name`, `phone`, `email`) and rejects identical values with 400.
+}

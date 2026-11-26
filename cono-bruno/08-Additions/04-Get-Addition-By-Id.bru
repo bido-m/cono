@@ -1,0 +1,25 @@
+meta {
+  name: Get Addition By ID
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/addition/{{additionId}}
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Public + Basic Auth. Fetches an addition by ID.
+}

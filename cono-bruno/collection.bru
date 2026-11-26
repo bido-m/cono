@@ -1,0 +1,17 @@
+docs {
+  # Cono API Collection
+  
+  Organized, end-to-end tested Bruno collection for the **Cono** backend.
+  
+  ## Authentication Overview
+  1. **JWT User Token (`x` header)**:
+     - Protected admin/manager routes expect the raw JWT token in a custom header named `x` (NOT `Authorization: Bearer`).
+     - Obtained via `POST /auth/login`.
+  2. **API Basic Auth (`Authorization: Basic ...` header)**:
+     - Routes under `/category`, `/size`, `/addition`, `/product`, `/product-size`, `/product-addition`, and `/discount` require Basic Auth (`API_USERNAME` / `API_PASSWORD` from `.env`).
+  3. **Public Endpoints (no auth)**:
+     - `GET /`
+     - `POST /auth/register`
+     - `POST /auth/login`
+     - `POST /order`
+}

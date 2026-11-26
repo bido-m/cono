@@ -1,0 +1,30 @@
+meta {
+  name: Update Order Status
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/order/{{orderId}}/status
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "status": "in preparation"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.order_status: eq "in preparation"
+}
+
+docs {
+  Admin or Branch Manager. Valid statuses: `received`, `in preparation`, `out for delivery`, `delivered`, `cancelled`. Cannot change status once `delivered` or `cancelled`.
+}

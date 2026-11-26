@@ -1,0 +1,25 @@
+meta {
+  name: Get Product Full Details
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/product/{{productId}}/details
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Public + Basic Auth. Full product details including sizes, additions, and active discounts.
+}

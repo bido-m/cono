@@ -5,9 +5,8 @@ export const sizeModel = sequelize.define(
   "size",
   {
     id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       primaryKey: true,
-      autoIncrement: true,
     },
     size_name: {
       type: DataTypes.STRING(55),

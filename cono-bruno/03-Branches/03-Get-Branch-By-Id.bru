@@ -1,0 +1,24 @@
+meta {
+  name: Get Branch By ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/branch/{{branchId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin only. Fetches a single branch by ID.
+}

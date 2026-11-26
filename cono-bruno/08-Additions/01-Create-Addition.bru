@@ -1,0 +1,46 @@
+meta {
+  name: Create Addition
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/addition
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "name": "{{additionName}}",
+    "is_available": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("additionName", "Extra Cheddar " + Date.now());
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("additionId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Creates an addition/topping.
+}

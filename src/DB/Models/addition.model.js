@@ -3,9 +3,8 @@ import { sequelize } from "../connection.js";
 
 export const additionModel = sequelize.define("addition", {
     id: {
-        type: DataTypes.INTEGER,
-        primaryKey: true,
-        autoIncrement: true
+        type: DataTypes.UUID,
+        primaryKey: true
     },
     name: {
         type: DataTypes.STRING(100),

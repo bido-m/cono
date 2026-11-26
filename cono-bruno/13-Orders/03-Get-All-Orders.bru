@@ -1,0 +1,30 @@
+meta {
+  name: Get All Orders
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/order?branch_id={{branchId}}
+  body: none
+  auth: none
+}
+
+params:query {
+  branch_id: {{branchId}}
+  ~status: received
+  ~order_type: delivery
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.rows: isArray
+}
+
+docs {
+  Admin or Branch Manager. Supports optional query filters: `status` (`received`, `in preparation`, `out for delivery`, `delivered`, `cancelled`), `order_type` (`delivery`, `pickup`), and `branch_id` (admins only; branch managers are auto-scoped to their branch).
+}

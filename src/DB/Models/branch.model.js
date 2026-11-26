@@ -5,9 +5,8 @@ export const branchModel = sequelize.define(
   "branch",
   {
     id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       primaryKey: true,
-      autoIncrement: true,
     },
     name: {
       type: DataTypes.STRING(100),

@@ -1,0 +1,25 @@
+meta {
+  name: Get Products By Category
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{baseUrl}}/product/category/{{categoryId}}
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Lists all products belonging to `:categoryId`.
+}

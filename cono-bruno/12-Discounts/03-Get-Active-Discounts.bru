@@ -1,0 +1,25 @@
+meta {
+  name: Get Active Discounts
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/discount/active
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Returns currently active discounts (`starts_at <= now <= ends_at` and `is_active = true`).
+}

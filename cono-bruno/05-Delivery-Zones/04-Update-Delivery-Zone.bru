@@ -1,0 +1,36 @@
+meta {
+  name: Update Delivery Zone
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/delivery/{{deliveryZoneId}}
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "{{updatedZoneName}}",
+    "price": 40,
+    "delivery_time": 25
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedZoneName", "Abbas Zone Updated " + Date.now());
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin or Branch Manager. Requires `name` and `price`.
+}

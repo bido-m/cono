@@ -1,0 +1,43 @@
+meta {
+  name: Create Branch
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/branch
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "{{branchName}}",
+    "phone": "01011112222",
+    "address": "10 Abbas El Akkad St, Nasr City",
+    "map_url": "https://maps.google.com/?q=30.0561,31.3301"
+  }
+}
+
+script:pre-request {
+  bru.setVar("branchName", "Nasr City " + Date.now());
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("branchId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin only. Creates a new branch and saves `branchId`.
+}

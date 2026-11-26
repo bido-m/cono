@@ -1,0 +1,25 @@
+meta {
+  name: Get Additions By Product ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/product-addition/product/{{productId}}
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Lists additions for `:productId`.
+}

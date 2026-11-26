@@ -1,0 +1,39 @@
+meta {
+  name: Update Addition
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/addition/{{additionId}}
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "name": "{{updatedAdditionName}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedAdditionName", "Cheddar Sauce " + Date.now());
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Updates addition name and/or availability.
+}

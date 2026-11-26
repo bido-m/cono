@@ -1,0 +1,24 @@
+meta {
+  name: Get All Branches
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/branch
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.rows: isArray
+}
+
+docs {
+  Admin only. Returns all branches with count.
+}

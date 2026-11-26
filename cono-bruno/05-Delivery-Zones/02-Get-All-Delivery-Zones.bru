@@ -1,0 +1,24 @@
+meta {
+  name: Get All Delivery Zones
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/delivery
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.rows: isArray
+}
+
+docs {
+  Admin or Branch Manager. Returns all delivery zones with branch name.
+}

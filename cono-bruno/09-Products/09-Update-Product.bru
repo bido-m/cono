@@ -1,0 +1,43 @@
+meta {
+  name: Update Product
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/product/{{productId}}
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "product_name": "{{updatedProductName}}",
+    "description": "Updated burger description",
+    "image_url": "https://example.com/burger-v2.jpg",
+    "is_available": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedProductName", "Classic Smash Burger Pro " + Date.now());
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Also accepts `multipart/form-data` with `food_pic`. Include `category_id` and `product_name` when changing identity fields.
+}

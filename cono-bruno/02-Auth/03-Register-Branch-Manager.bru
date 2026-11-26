@@ -1,0 +1,46 @@
+meta {
+  name: Register Branch Manager
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "first_name": "Manager",
+    "last_name": "Cono",
+    "phone": "{{runManagerPhone}}",
+    "email": "{{runManagerEmail}}",
+    "password": "{{managerPassword}}",
+    "confirmPassword": "{{managerPassword}}",
+    "role": "branch_manager"
+  }
+}
+
+script:pre-request {
+  const rand = String(Math.floor(10000000 + Math.random() * 89999999));
+  const phone = "011" + rand;
+  bru.setVar("runManagerPhone", phone);
+  bru.setVar("runManagerEmail", "manager_" + rand + "@cono.com");
+  bru.setEnvVar("managerPhone", phone);
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("managerUserId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.role: eq "branch_manager"
+}
+
+docs {
+  Registers a branch_manager user (`branch_id` is optional at registration and can be assigned later via `PATCH /user/:id/change-branch`).
+}

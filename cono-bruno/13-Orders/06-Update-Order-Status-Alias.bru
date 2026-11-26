@@ -1,0 +1,30 @@
+meta {
+  name: Update Order Status (PATCH /:id Alias)
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/order/{{orderId}}
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "status": "out for delivery"
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.order_status: eq "out for delivery"
+}
+
+docs {
+  Admin or Branch Manager. Alias route `PATCH /order/:id` registered in `order.routes.js`.
+}

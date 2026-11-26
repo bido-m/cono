@@ -1,0 +1,25 @@
+meta {
+  name: Get Category With Products
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/category/{{categoryId}}/products
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Public + Basic Auth. Returns a category along with its products and sizes.
+}

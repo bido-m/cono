@@ -1,0 +1,37 @@
+meta {
+  name: Update Product Addition
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/product-addition/{{productAdditionId}}
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "product_id": "{{productId}}",
+    "addition_id": "{{additionId}}",
+    "price": 30
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Include `product_id` and `addition_id` alongside `price`.
+}

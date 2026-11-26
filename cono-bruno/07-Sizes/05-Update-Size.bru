@@ -1,0 +1,39 @@
+meta {
+  name: Update Size
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/size/{{sizeId}}
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "size_name": "{{updatedSizeName}}"
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedSizeName", "Double-" + Date.now());
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Updates `size_name` and/or `is_available`.
+}

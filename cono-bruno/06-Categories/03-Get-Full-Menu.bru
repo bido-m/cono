@@ -1,0 +1,29 @@
+meta {
+  name: Get Full Menu
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/category/menu?branchId={{branchId}}
+  body: none
+  auth: basic
+}
+
+params:query {
+  branchId: {{branchId}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Returns categories with available products & sizes. `branchId` query param is optional (uncheck to fetch menu across all branches).
+}

@@ -1,0 +1,49 @@
+meta {
+  name: Create Product (JSON)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/product
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "category_id": "{{categoryId}}",
+    "product_name": "{{productName}}",
+    "description": "Double beef patty with melted cheddar",
+    "image_url": "https://example.com/burger.jpg",
+    "is_available": true
+  }
+}
+
+script:pre-request {
+  bru.setVar("productName", "Classic Smash Burger " + Date.now());
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("productId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Creates a product using JSON (`image_url`). See `Create Product (Multipart)` for file upload (`food_pic`).
+}

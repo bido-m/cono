@@ -1,0 +1,25 @@
+meta {
+  name: Get All Product Additions
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/product-addition
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Lists all product-addition mappings.
+}

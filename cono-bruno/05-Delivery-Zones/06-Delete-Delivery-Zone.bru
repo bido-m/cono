@@ -1,0 +1,33 @@
+meta {
+  name: Delete Delivery Zone
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/delivery/{{deleteDeliveryZoneId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const res = await axios.post(
+    bru.getEnvVar("baseUrl") + "/delivery",
+    { branch_id: Number(bru.getEnvVar("branchId")), name: "Temp Zone " + Date.now(), price: 20 },
+    { headers: { x: bru.getEnvVar("adminToken") } }
+  );
+  bru.setVar("deleteDeliveryZoneId", String(res.data.data.id));
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Admin or Branch Manager. Creates and deletes a disposable delivery zone.
+}

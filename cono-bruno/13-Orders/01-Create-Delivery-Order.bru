@@ -1,0 +1,59 @@
+meta {
+  name: Create Delivery Order
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/order
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch_id": "{{branchId}}",
+    "order_type": "delivery",
+    "full_name": "Ahmed Ali",
+    "phone": "01234567890",
+    "reserve_phone": "01122334455",
+    "address_details": "5 Mostafa El Nahas St, Nasr City, Apt 3",
+    "delivery_zone_id": "{{deliveryZoneId}}",
+    "kitchen_notes": "Extra napkins, no onions",
+    "items": [
+      {
+        "product_id": "{{productId}}",
+        "product_size_id": "{{productSizeId}}",
+        "discount_id": "{{discountId}}",
+        "product_name": "Classic Smash Burger Pro",
+        "size_name": "Double Large",
+        "product_price": 195,
+        "quantity": 2,
+        "additions": [
+          {
+            "addition_id": "{{additionId}}",
+            "addition_name": "Extra Cheddar Cheese",
+            "price": 30,
+            "quantity": 1
+          }
+        ]
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("orderId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.order_type: eq "delivery"
+  res.body.data.order_status: eq "received"
+}
+
+docs {
+  Public endpoint (no auth). Creates a delivery order (`delivery_zone_id` and `address_details` are required for `delivery`).
+}

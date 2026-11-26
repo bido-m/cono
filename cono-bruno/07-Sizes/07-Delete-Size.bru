@@ -1,0 +1,39 @@
+meta {
+  name: Delete Size
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/size/{{deleteSizeId}}
+  body: none
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+  const res = await axios.post(
+    bru.getEnvVar("baseUrl") + "/size",
+    { size_name: "TmpSz-" + Date.now() },
+    { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+  );
+  bru.setVar("deleteSizeId", String(res.data.data.id));
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Manager + Basic Auth. Cannot delete a size linked to any product.
+}

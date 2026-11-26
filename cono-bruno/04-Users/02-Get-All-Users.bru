@@ -1,0 +1,24 @@
+meta {
+  name: Get All Users
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/user
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.rows: isArray
+}
+
+docs {
+  Admin only. Lists all users with their assigned branch.
+}

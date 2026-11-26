@@ -1,0 +1,46 @@
+meta {
+  name: Create Pickup Order
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/order
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "branch_id": "{{branchId}}",
+    "order_type": "pickup",
+    "full_name": "Sara Mohamed",
+    "phone": "01555555555",
+    "kitchen_notes": "Pickup at counter",
+    "items": [
+      {
+        "product_id": "{{productId}}",
+        "product_size_id": "{{productSizeId}}",
+        "product_name": "Classic Smash Burger Pro",
+        "size_name": "Double Large",
+        "product_price": 195,
+        "quantity": 1
+      }
+    ]
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body?.data?.id) {
+    bru.setEnvVar("pickupOrderId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.order_type: eq "pickup"
+}
+
+docs {
+  Public endpoint (no auth). Creates a pickup order (`delivery_fee` = 0).
+}

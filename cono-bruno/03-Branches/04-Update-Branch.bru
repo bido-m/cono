@@ -1,0 +1,37 @@
+meta {
+  name: Update Branch
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{baseUrl}}/branch/{{branchId}}
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "name": "{{updatedBranchName}}",
+    "phone": "01011112223",
+    "address": "12 Abbas El Akkad St, Nasr City",
+    "map_url": "https://maps.google.com/?q=30.0561,31.3301"
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedBranchName", "Nasr City Main " + Date.now());
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin only. Note: branchSchema requires `name`, `phone`, and `address`, and rejects identical data with 400.
+}

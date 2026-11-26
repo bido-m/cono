@@ -1,0 +1,25 @@
+meta {
+  name: Get Product By ID
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/product/{{productId}}
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Public + Basic Auth. Returns product with category, sizes, additions, and active discounts.
+}

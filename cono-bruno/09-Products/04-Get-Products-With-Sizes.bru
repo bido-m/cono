@@ -1,0 +1,25 @@
+meta {
+  name: Get Products With Sizes
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/product/sizes
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Returns products that have at least one assigned size.
+}

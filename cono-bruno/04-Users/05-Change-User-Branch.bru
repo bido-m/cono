@@ -1,0 +1,29 @@
+meta {
+  name: Change User Branch
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/user/{{managerUserId}}/change-branch
+  body: json
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+body:json {
+  {
+    "branch_id": "{{branchId}}"
+  }
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Admin only. Assigns or changes a user's `branch_id`.
+}

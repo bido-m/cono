@@ -1,0 +1,33 @@
+meta {
+  name: Delete Branch
+  type: http
+  seq: 6
+}
+
+delete {
+  url: {{baseUrl}}/branch/{{deleteBranchId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+script:pre-request {
+  const axios = require("axios");
+  const res = await axios.post(
+    bru.getEnvVar("baseUrl") + "/branch",
+    { name: "Temp Branch " + Date.now(), phone: "01099887766", address: "Temp St 10" },
+    { headers: { x: bru.getEnvVar("adminToken") } }
+  );
+  bru.setVar("deleteBranchId", String(res.data.data.id));
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Admin only. Creates a disposable branch in pre-request and deletes it so `branchId` remains available for Categories, Delivery Zones, and Orders.
+}

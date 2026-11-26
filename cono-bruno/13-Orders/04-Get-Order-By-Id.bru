@@ -1,0 +1,26 @@
+meta {
+  name: Get Order By ID
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/order/{{orderId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Admin or Branch Manager.
+  
+  **Known Backend Bug**: Currently returns `500 Internal Server Error` because `src/Modules/order/order.service.js` includes `as: "order_details"` and `as: "order_detail_addition"`, whereas `src/DB/run.js` defines the associations as `as: "items"` and `as: "additions"`.
+}

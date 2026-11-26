@@ -5,12 +5,11 @@ export const deliveryZoneModel = sequelize.define(
   "delivery_zone",
   {
     id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       primaryKey: true,
-      autoIncrement: true,
     },
     branch_id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       allowNull: false,
     },
     name: {

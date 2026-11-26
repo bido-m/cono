@@ -1,0 +1,33 @@
+meta {
+  name: Login Branch Manager
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/auth/login
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "phone": "{{managerPhone}}",
+    "password": "{{managerPassword}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.token) {
+    bru.setEnvVar("managerToken", res.body.token);
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.token: isString
+}
+
+docs {
+  Logs in as branch manager and saves `managerToken`.
+}

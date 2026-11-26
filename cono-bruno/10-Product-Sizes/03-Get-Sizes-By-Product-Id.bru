@@ -1,0 +1,25 @@
+meta {
+  name: Get Sizes By Product ID
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/product-size/product/{{productId}}
+  body: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth. Returns all sizes and prices for `:productId`.
+}

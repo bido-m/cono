@@ -1,0 +1,35 @@
+meta {
+  name: Toggle Delivery Zone Availability
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/delivery/{{deliveryZoneId}}
+  body: none
+  auth: none
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.is_available === false) {
+    const axios = require("axios");
+    await axios.patch(
+      bru.getEnvVar("baseUrl") + "/delivery/" + bru.getEnvVar("deliveryZoneId"),
+      {},
+      { headers: { x: bru.getEnvVar("adminToken") } }
+    );
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.is_available: isBoolean
+}
+
+docs {
+  Admin or Branch Manager. Toggles `is_available` and restores `true` in post-response for Order tests.
+}

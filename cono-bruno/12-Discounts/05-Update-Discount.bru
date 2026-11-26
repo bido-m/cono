@@ -1,0 +1,43 @@
+meta {
+  name: Update Discount
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/discount/{{discountId}}
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "name": "{{updatedDiscountName}}",
+    "category_id": "{{categoryId}}",
+    "product_id": "{{productId}}",
+    "type": "percentage",
+    "value": 20
+  }
+}
+
+script:pre-request {
+  bru.setVar("updatedDiscountName", "Offer Pro " + String(Date.now()).slice(-6));
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.id: isNumber
+}
+
+docs {
+  Manager + Basic Auth. Updates discount fields (`type`: `fixed` | `percentage`).
+}

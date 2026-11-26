@@ -1,9 +1,0 @@
-{
-  "version": "1",
-  "name": "Cono API - All Modules",
-  "type": "collection",
-  "ignore": [
-    "node_modules",
-    ".git"
-  ]
-}
