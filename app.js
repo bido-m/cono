@@ -4,6 +4,10 @@ import "dotenv/config";
 import { setupRelation } from "./src/DB/run.js";
 import * as allRouter from "./src/index.route.js";
 import { globalError } from "./src/middleware/globalError.middle.js";
+import apiAuth from "./src/middleware/apiAuth.middelware.js";
+import { validationMiddle } from "./src/middleware/validation.middle.js";
+import categoryController from "./src/Modules/category/category.controller.js";
+import categoryValidation from "./src/Modules/category/category.validation.js";
 import { config } from "dotenv";
 config();
 const app = express();
@@ -23,6 +27,7 @@ app.use("/size", allRouter.sizeRouter);
 app.use("/product-size", allRouter.productSizeRouter);
 app.use("/product-addition", allRouter.productAdditionRouter);
 app.use("/order", allRouter.orderRouter);
+app.get("/menu", apiAuth, validationMiddle(categoryValidation.fullMenuSchema), categoryController.getFullMenu);
 app.get("/", (req, res) => {
   return res.status(200).json({
     succses: true,

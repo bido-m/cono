@@ -16,11 +16,9 @@ headers {
 
 assert {
   res.status: eq 200
-  res.body.data.id: isNumber
+  res.body.data.id: isString
 }
 
 docs {
-  Admin or Branch Manager.
-  
-  **Known Backend Bug**: Currently returns `500 Internal Server Error` because `src/Modules/order/order.service.js` includes `as: "order_details"` and `as: "order_detail_addition"`, whereas `src/DB/run.js` defines the associations as `as: "items"` and `as: "additions"`.
+  Admin or Branch Manager. Fetches order details including nested `items` and `additions`.
 }

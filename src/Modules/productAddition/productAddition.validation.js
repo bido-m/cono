@@ -1,45 +1,29 @@
 import Joi from "joi";
+import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
 
 // 1. IdSchema
-export const IdSchema = {
-  params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف إضافة المنتج مطلوب في الرابط",
-      "number.base": "معرّف إضافة المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف إضافة المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف إضافة المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const IdSchema = uuidParamSchema(
+  "id",
+  "معرّف إضافة المنتج",
+  "معرّف إضافة المنتج مطلوب في الرابط",
+);
 
 // 2. productIdSchema
-export const productIdSchema = {
-  params: Joi.object({
-    productId: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب في الرابط",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const productIdSchema = uuidParamSchema(
+  "productId",
+  "معرّف المنتج",
+  "معرّف المنتج مطلوب في الرابط",
+);
 
 // 3. createProductAdditionSchema
 export const createProductAdditionSchema = {
   body: Joi.object({
-    product_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب لربط الإضافة به",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    product_id: uuidField("معرّف المنتج", {
+      required: true,
+      requiredMessage: "معرّف المنتج مطلوب لربط الإضافة به",
     }),
 
-    addition_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الإضافة مطلوب",
-      "number.base": "معرّف الإضافة يجب أن يكون رقماً",
-      "number.integer": "معرّف الإضافة يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الإضافة يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    addition_id: uuidField("معرّف الإضافة", { required: true }),
 
     price: Joi.number().min(0).default(0).messages({
       "number.base": "سعر الإضافة يجب أن يكون رقماً",
@@ -51,26 +35,16 @@ export const createProductAdditionSchema = {
 // 4. updateProductAdditionSchema
 export const updateProductAdditionSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف إضافة المنتج مطلوب في الرابط",
-      "number.base": "معرّف إضافة المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف إضافة المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف إضافة المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    id: uuidField("معرّف إضافة المنتج", {
+      required: true,
+      requiredMessage: "معرّف إضافة المنتج مطلوب في الرابط",
     }),
   }),
 
   body: Joi.object({
-    product_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    product_id: uuidField("معرّف المنتج"),
 
-    addition_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف الإضافة يجب أن يكون رقماً",
-      "number.integer": "معرّف الإضافة يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الإضافة يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    addition_id: uuidField("معرّف الإضافة"),
 
     price: Joi.number().min(0).messages({
       "number.base": "سعر الإضافة يجب أن يكون رقماً",

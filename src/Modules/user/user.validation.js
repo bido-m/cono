@@ -2,18 +2,19 @@ import Joi from "joi";
 
 export const changeBranchSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required(),
+    id: Joi.string().uuid().required(),
   }),
   body: Joi.object({
-    branch_id: Joi.number().integer().positive().required().messages({
+    branch_id: Joi.string().uuid().required().messages({
       "any.required": "branch_id is required",
+      "string.guid": "branch_id must be a valid UUID",
     }),
   }),
 };
 
 export const updateUserSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required(),
+    id: Joi.string().uuid().required(),
   }),
   body: Joi.object({
     first_name: Joi.string().trim().min(2).max(50),

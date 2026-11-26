@@ -28,10 +28,11 @@ router.get(
   categoryController.getAllCategories,
 );
 
-// Get Full Menu (Categories + Products + Sizes & Prices) - Public with apiAuth (optional ?branchId=1)
+// Get Full Menu (Categories + Products + Sizes & Prices) - Public with apiAuth (optional ?branchId=...)
 router.get(
   "/menu",
   apiAuth,
+  validationMiddle(categoryValidation.fullMenuSchema),
   categoryController.getFullMenu,
 );
 

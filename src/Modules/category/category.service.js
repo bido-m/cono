@@ -116,14 +116,17 @@ const updateCategory = async (id, data = {}) => {
     throw new AppError(404, "الصنف غير موجود أو تم حذفه مسبقاً");
   }
 
-  category.set({ branch_id, name });
+  category.set({
+    ...(branch_id !== undefined && { branch_id }),
+    ...(name !== undefined && { name }),
+  });
 
   if (!category.changed()) {
     return category;
   }
 
   if (category.changed("branch_id")) {
-    const existBranch = await branchModel.findByPk(branch_id);
+    const existBranch = await branchModel.findByPk(category.branch_id);
     if (!existBranch) {
       throw new AppError(404, "الفرع الجديد غير موجود");
     }
@@ -132,8 +135,8 @@ const updateCategory = async (id, data = {}) => {
   if (category.changed("name") || category.changed("branch_id")) {
     const duplicatedCategory = await categoryModel.findOne({
       where: {
-        branch_id,
-        name,
+        branch_id: category.branch_id,
+        name: category.name,
         id: { [Op.ne]: id },
       },
     });

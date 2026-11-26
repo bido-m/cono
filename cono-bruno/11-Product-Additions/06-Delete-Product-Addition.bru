@@ -26,7 +26,7 @@ script:pre-request {
   const aRes = await axios.post(bru.getEnvVar("baseUrl") + "/addition", { name: "DelAdd " + Date.now() }, { headers: h });
   const tempAddId = aRes.data.data.id;
   const paRes = await axios.post(bru.getEnvVar("baseUrl") + "/product-addition", {
-    product_id: Number(bru.getEnvVar("productId")),
+    product_id: bru.getEnvVar("productId"),
     addition_id: tempAddId,
     price: 10
   }, { headers: h });

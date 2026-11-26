@@ -26,6 +26,14 @@ export const validationMiddle = (schema) => {
 
           if (error) {
             error.details.forEach((detail) => errors.push(detail.message));
+          } else if (source === "query") {
+            // Express 5 defines req.query as a read-only getter on IncomingMessage
+            Object.defineProperty(req, "query", {
+              value,
+              writable: true,
+              enumerable: true,
+              configurable: true,
+            });
           } else {
             req[source] = value;
           }

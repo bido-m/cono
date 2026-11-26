@@ -45,14 +45,17 @@ const getSizeWithProducts = async (id) => {
 };
 
 const updateSize = async (id, data = {}) => {
-  const { size_name, is_available = true } = data;
+  const { size_name, is_available } = data;
 
   const size = await sizeModel.findByPk(id);
   if (!size) {
     throw new AppError(404, "الحجم غير موجود او تم حذفه مسبقاً");
   }
 
-  size.set({ size_name, is_available });
+  size.set({
+    ...(size_name !== undefined && { size_name }),
+    ...(is_available !== undefined && { is_available }),
+  });
 
   if (!size.changed()) {
     return size;

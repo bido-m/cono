@@ -1,15 +1,13 @@
 import Joi from "joi";
+import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
+
 // 1. IdSchema
-export const IdSchema = {
-  params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الحجم مطلوب في الرابط",
-      "number.base": "معرّف الحجم يجب أن يكون رقماً",
-      "number.integer": "معرّف الحجم يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الحجم يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const IdSchema = uuidParamSchema(
+  "id",
+  "معرّف الحجم",
+  "معرّف الحجم مطلوب في الرابط",
+);
+
 // 2. createSizeSchema
 export const createSizeSchema = {
   body: Joi.object({
@@ -26,14 +24,13 @@ export const createSizeSchema = {
     }),
   }),
 };
+
 // 3. updateSizeSchema
 export const updateSizeSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الحجم مطلوب في الرابط",
-      "number.base": "معرّف الحجم يجب أن يكون رقماً",
-      "number.integer": "معرّف الحجم يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الحجم يجب أن يكون رقماً موجباً أكبر من الصفر",
+    id: uuidField("معرّف الحجم", {
+      required: true,
+      requiredMessage: "معرّف الحجم مطلوب في الرابط",
     }),
   }),
 
@@ -54,6 +51,7 @@ export const updateSizeSchema = {
       "object.min": "يجب إرسال حقل واحد على الأقل للتعديل",
     }),
 };
+
 export default {
   IdSchema,
   createSizeSchema,

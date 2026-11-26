@@ -34,7 +34,7 @@ export const orderModel = sequelize.define(
       allowNull: true,
     },
     delivery_zone_id: {
-      type: DataTypes.INTEGER,
+      type: DataTypes.UUID,
       allowNull: true,
     },
     kitchen_notes: {

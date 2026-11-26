@@ -1,15 +1,14 @@
 import Joi from "joi";
+import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
+
 const discount_types = ["fixed", "percentage"];
-export const IdSchema = {
-  params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف التخفيض مطلوب في الرابط",
-      "number.base": "معرّف التخفيض يجب أن يكون رقماً",
-      "number.integer": "معرّف التخفيض يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف التخفيض يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+
+export const IdSchema = uuidParamSchema(
+  "id",
+  "معرّف التخفيض",
+  "معرّف التخفيض مطلوب في الرابط",
+);
+
 // 2. createDiscountSchema
 export const createDiscountSchema = {
   body: Joi.object({
@@ -20,14 +19,9 @@ export const createDiscountSchema = {
       "string.max": "اسم التخفيض لا يزيد عن 55 حرفاً",
     }),
 
-    category_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الصنف مطلوب",
-      "number.base": "معرّف الصنف يجب أن يكون رقماً",
-    }),
+    category_id: uuidField("معرّف الصنف", { required: true }),
 
-    product_id: Joi.number().allow(null).integer().positive().messages({
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-    }),
+    product_id: uuidField("معرّف المنتج", { nullable: true }),
 
     type: Joi.string()
       .trim()
@@ -67,12 +61,13 @@ export const createDiscountSchema = {
     is_active: Joi.boolean().default(true),
   }),
 };
+
 // 3. updateDiscountSchema
 export const updateDiscountSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف التخفيض مطلوب في الرابط",
-      "number.base": "معرّف التخفيض يجب أن يكون رقماً",
+    id: uuidField("معرّف التخفيض", {
+      required: true,
+      requiredMessage: "معرّف التخفيض مطلوب في الرابط",
     }),
   }),
 
@@ -83,13 +78,9 @@ export const updateDiscountSchema = {
       "string.max": "اسم التخفيض لا يزيد عن 55 حرفاً",
     }),
 
-    category_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف الصنف يجب أن يكون رقماً",
-    }),
+    category_id: uuidField("معرّف الصنف"),
 
-    product_id: Joi.number().integer().positive().allow(null).messages({
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-    }),
+    product_id: uuidField("معرّف المنتج", { nullable: true }),
 
     type: Joi.string()
       .trim()
@@ -126,6 +117,7 @@ export const updateDiscountSchema = {
       "object.min": "يجب إرسال حقل واحد على الأقل للتعديل",
     }),
 };
+
 export default {
   IdSchema,
   createDiscountSchema,

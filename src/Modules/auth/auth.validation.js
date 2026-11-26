@@ -1,7 +1,7 @@
 import Joi from "joi";
 
 export const registerSchema = Joi.object({
-    branch_id:Joi.number().integer().positive(),
+    branch_id:Joi.string().uuid().allow(null),
     first_name:Joi.string().min(3).required(),
     last_name:Joi.string().min(3).required(),
     phone:Joi.string().pattern(/^01[0125][0-9]{8}$/).required(),

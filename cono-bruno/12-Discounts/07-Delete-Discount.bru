@@ -26,7 +26,7 @@ script:pre-request {
     bru.getEnvVar("baseUrl") + "/discount",
     {
       name: "Temp Disc " + String(Date.now()).slice(-5),
-      category_id: Number(bru.getEnvVar("categoryId")),
+      category_id: bru.getEnvVar("categoryId"),
       type: "fixed",
       value: 10,
       starts_at: new Date(Date.now() + 60000).toISOString()

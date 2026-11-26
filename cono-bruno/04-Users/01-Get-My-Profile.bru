@@ -16,7 +16,7 @@ headers {
 
 assert {
   res.status: eq 200
-  res.body.data.id: isNumber
+  res.body.data.id: isString
 }
 
 docs {

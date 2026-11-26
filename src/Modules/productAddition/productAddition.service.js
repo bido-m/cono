@@ -94,7 +94,7 @@ const getAdditionsByProductId = async (productId) => {
 };
 
 const updateProductAddition = async (id, data = {}) => {
-  const { product_id, addition_id, price = 0 } = data;
+  const { product_id, addition_id, price } = data;
 
   const productAddition = await productAdditionModel.findByPk(id);
   if (!productAddition) {
@@ -105,9 +105,9 @@ const updateProductAddition = async (id, data = {}) => {
   }
 
   productAddition.set({
-    product_id,
-    addition_id,
-    price,
+    ...(product_id !== undefined && { product_id }),
+    ...(addition_id !== undefined && { addition_id }),
+    ...(price !== undefined && { price }),
   });
 
   if (!productAddition.changed()) {
@@ -115,14 +115,14 @@ const updateProductAddition = async (id, data = {}) => {
   }
 
   if (productAddition.changed("product_id")) {
-    const product = await productModel.findByPk(product_id);
+    const product = await productModel.findByPk(productAddition.product_id);
     if (!product) {
       throw new AppError(404, "المنتج الجديد غير موجود أو تم حذفه مسبقاً");
     }
   }
 
   if (productAddition.changed("addition_id")) {
-    const addition = await additionModel.findByPk(addition_id);
+    const addition = await additionModel.findByPk(productAddition.addition_id);
     if (!addition) {
       throw new AppError(404, "الإضافة الجديدة غير موجودة أو تم حذفها مسبقاً");
     }
@@ -134,8 +134,8 @@ const updateProductAddition = async (id, data = {}) => {
   ) {
     const existProductAddition = await productAdditionModel.findOne({
       where: {
-        product_id,
-        addition_id,
+        product_id: productAddition.product_id,
+        addition_id: productAddition.addition_id,
         id: { [Op.ne]: id },
       },
     });

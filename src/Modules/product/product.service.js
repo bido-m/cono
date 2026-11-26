@@ -166,7 +166,7 @@ const updateProduct = async (id, data = {}) => {
     product_name,
     description,
     image_url,
-    is_available = true,
+    is_available,
   } = data;
 
   const product = await productModel.findByPk(id);
@@ -175,11 +175,11 @@ const updateProduct = async (id, data = {}) => {
   }
 
   product.set({
-    category_id,
-    product_name,
-    description,
-    image_url,
-    is_available,
+    ...(category_id !== undefined && { category_id }),
+    ...(product_name !== undefined && { product_name }),
+    ...(description !== undefined && { description }),
+    ...(image_url !== undefined && { image_url }),
+    ...(is_available !== undefined && { is_available }),
   });
 
   if (!product.changed()) {
@@ -187,7 +187,7 @@ const updateProduct = async (id, data = {}) => {
   }
 
   if (product.changed("category_id")) {
-    const category = await categoryModel.findByPk(category_id);
+    const category = await categoryModel.findByPk(product.category_id);
     if (!category) {
       throw new AppError(404, "الصنف الجديد غير موجود");
     }
@@ -196,8 +196,8 @@ const updateProduct = async (id, data = {}) => {
   if (product.changed("product_name") || product.changed("category_id")) {
     const duplicateProduct = await productModel.findOne({
       where: {
-        category_id,
-        product_name,
+        category_id: product.category_id,
+        product_name: product.product_name,
         id: { [Op.ne]: id },
       },
     });

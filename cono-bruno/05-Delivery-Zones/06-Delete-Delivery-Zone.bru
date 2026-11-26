@@ -18,7 +18,7 @@ script:pre-request {
   const axios = require("axios");
   const res = await axios.post(
     bru.getEnvVar("baseUrl") + "/delivery",
-    { branch_id: Number(bru.getEnvVar("branchId")), name: "Temp Zone " + Date.now(), price: 20 },
+    { branch_id: bru.getEnvVar("branchId"), name: "Temp Zone " + Date.now(), price: 20 },
     { headers: { x: bru.getEnvVar("adminToken") } }
   );
   bru.setVar("deleteDeliveryZoneId", String(res.data.data.id));

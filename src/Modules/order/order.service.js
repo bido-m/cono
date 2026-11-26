@@ -137,11 +137,11 @@ export const getOneOrderService = async ({ id, user }) => {
     include: [
       {
         model: orderDetailsModel,
-        as: "order_details",
+        as: "items",
         include: [
           {
             model: orderDetailAdditionModel,
-            as: "order_detail_addition",
+            as: "additions",
           },
         ],
       },

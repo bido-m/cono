@@ -101,9 +101,9 @@ const updateProductSize = async (id, data = {}) => {
   }
 
   productSize.set({
-    size_id,
-    product_id,
-    price,
+    ...(size_id !== undefined && { size_id }),
+    ...(product_id !== undefined && { product_id }),
+    ...(price !== undefined && { price }),
   });
 
   if (!productSize.changed()) {
@@ -111,14 +111,14 @@ const updateProductSize = async (id, data = {}) => {
   }
 
   if (productSize.changed("size_id")) {
-    const size = await sizeModel.findByPk(size_id);
+    const size = await sizeModel.findByPk(productSize.size_id);
     if (!size) {
       throw new AppError(404, "الحجم الجديد غير موجود أو تم حذفه مسبقاً");
     }
   }
 
   if (productSize.changed("product_id")) {
-    const product = await productModel.findByPk(product_id);
+    const product = await productModel.findByPk(productSize.product_id);
     if (!product) {
       throw new AppError(404, "المنتج الجديد غير موجود أو تم حذفه مسبقاً");
     }
@@ -127,8 +127,8 @@ const updateProductSize = async (id, data = {}) => {
   if (productSize.changed("size_id") || productSize.changed("product_id")) {
     const existProductSize = await productSizeModel.findOne({
       where: {
-        product_id,
-        size_id,
+        product_id: productSize.product_id,
+        size_id: productSize.size_id,
         id: { [Op.ne]: id },
       },
     });

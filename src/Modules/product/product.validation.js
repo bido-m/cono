@@ -1,34 +1,23 @@
 import Joi from "joi";
+import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
 
-export const IdSchema = {
-  params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب في الرابط",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const IdSchema = uuidParamSchema(
+  "id",
+  "معرّف المنتج",
+  "معرّف المنتج مطلوب في الرابط",
+);
 
-export const categoryIdSchema = {
-  params: Joi.object({
-    categoryId: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الصنف مطلوب في الرابط",
-      "number.base": "معرّف الصنف يجب أن يكون رقماً",
-      "number.integer": "معرّف الصنف يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الصنف يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const categoryIdSchema = uuidParamSchema(
+  "categoryId",
+  "معرّف الصنف",
+  "معرّف الصنف مطلوب في الرابط",
+);
 
 export const createProductSchema = {
   body: Joi.object({
-    category_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الصنف مطلوب لربط المنتج به",
-      "number.base": "معرّف الصنف يجب أن يكون رقماً",
-      "number.integer": "معرّف الصنف يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الصنف يجب أن يكون رقماً موجباً أكبر من الصفر",
+    category_id: uuidField("معرّف الصنف", {
+      required: true,
+      requiredMessage: "معرّف الصنف مطلوب لربط المنتج به",
     }),
 
     product_name: Joi.string().trim().min(2).max(150).required().messages({
@@ -57,20 +46,14 @@ export const createProductSchema = {
 
 export const updateProductSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب في الرابط",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    id: uuidField("معرّف المنتج", {
+      required: true,
+      requiredMessage: "معرّف المنتج مطلوب في الرابط",
     }),
   }),
 
   body: Joi.object({
-    category_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف الصنف يجب أن يكون رقماً",
-      "number.integer": "معرّف الصنف يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الصنف يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    category_id: uuidField("معرّف الصنف"),
 
     product_name: Joi.string().trim().min(2).max(150).messages({
       "string.base": "اسم المنتج يجب أن يكون نصاً",

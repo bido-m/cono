@@ -28,7 +28,7 @@ script:pre-request {
     const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
     const res = await axios.post(
       bru.getEnvVar("baseUrl") + "/product",
-      { category_id: Number(bru.getEnvVar("categoryId")), product_name: "Temp Prod " + Date.now() },
+      { category_id: bru.getEnvVar("categoryId"), product_name: "Temp Prod " + Date.now() },
       { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
     );
     bru.setVar("deleteProductId", String(res.data.data.id));

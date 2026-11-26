@@ -141,12 +141,12 @@ const updateDiscount = async (id, data = {}) => {
   const {
     name,
     category_id,
-    product_id = null,
+    product_id,
     type,
     value,
     starts_at,
     ends_at,
-    is_active = true,
+    is_active,
   } = data;
 
   const discount = await discountModel.findByPk(id);
@@ -155,14 +155,14 @@ const updateDiscount = async (id, data = {}) => {
   }
 
   discount.set({
-    name,
-    category_id,
-    product_id: product_id || null,
-    type,
-    value,
-    starts_at,
-    ends_at,
-    is_active,
+    ...(name !== undefined && { name }),
+    ...(category_id !== undefined && { category_id }),
+    ...(product_id !== undefined && { product_id: product_id || null }),
+    ...(type !== undefined && { type }),
+    ...(value !== undefined && { value }),
+    ...(starts_at !== undefined && { starts_at }),
+    ...(ends_at !== undefined && { ends_at }),
+    ...(is_active !== undefined && { is_active }),
   });
 
   if (!discount.changed()) {
@@ -170,16 +170,16 @@ const updateDiscount = async (id, data = {}) => {
   }
 
   if (discount.changed("category_id")) {
-    const existCategory = await categoryModel.findByPk(category_id);
+    const existCategory = await categoryModel.findByPk(discount.category_id);
     if (!existCategory) {
       throw new AppError(404, "الصنف غير موجود");
     }
   }
 
-  if (discount.changed("product_id") && product_id) {
+  if (discount.changed("product_id") && discount.product_id) {
     const effectiveCategoryId = discount.category_id;
     const existProduct = await productModel.findOne({
-      where: { id: product_id, category_id: effectiveCategoryId },
+      where: { id: discount.product_id, category_id: effectiveCategoryId },
       attributes: ["id"],
     });
     if (!existProduct) {

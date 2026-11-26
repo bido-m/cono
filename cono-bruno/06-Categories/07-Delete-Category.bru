@@ -24,7 +24,7 @@ script:pre-request {
   const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
   const res = await axios.post(
     bru.getEnvVar("baseUrl") + "/category",
-    { name: "Temp Cat " + Date.now(), branch_id: Number(bru.getEnvVar("branchId")) },
+    { name: "Temp Cat " + Date.now(), branch_id: bru.getEnvVar("branchId") },
     { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
   );
   bru.setVar("deleteCategoryId", String(res.data.data.id));

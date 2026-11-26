@@ -45,14 +45,17 @@ const getAdditionWithProducts = async (id) => {
 };
 
 const updateAddition = async (id, data = {}) => {
-  const { name, is_available = true } = data;
+  const { name, is_available } = data;
 
   const addition = await additionModel.findByPk(id);
   if (!addition) {
     throw new AppError(404, "الإضافة المراد تعديلها غير موجودة");
   }
 
-  addition.set({ name, is_available });
+  addition.set({
+    ...(name !== undefined && { name }),
+    ...(is_available !== undefined && { is_available }),
+  });
 
   if (!addition.changed()) {
     return addition;

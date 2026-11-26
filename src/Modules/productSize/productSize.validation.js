@@ -1,45 +1,29 @@
 import Joi from "joi";
+import { uuidField, uuidParamSchema } from "../../utils/validationHelpers.js";
 
 // 1. IdSchema
-export const IdSchema = {
-  params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف حجم المنتج مطلوب في الرابط",
-      "number.base": "معرّف حجم المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف حجم المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف حجم المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const IdSchema = uuidParamSchema(
+  "id",
+  "معرّف حجم المنتج",
+  "معرّف حجم المنتج مطلوب في الرابط",
+);
 
 // 2. productIdSchema
-export const productIdSchema = {
-  params: Joi.object({
-    productId: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب في الرابط",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
-  }),
-};
+export const productIdSchema = uuidParamSchema(
+  "productId",
+  "معرّف المنتج",
+  "معرّف المنتج مطلوب في الرابط",
+);
 
 // 3. createProductSizeSchema
 export const createProductSizeSchema = {
   body: Joi.object({
-    product_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف المنتج مطلوب لربط الحجم به",
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    product_id: uuidField("معرّف المنتج", {
+      required: true,
+      requiredMessage: "معرّف المنتج مطلوب لربط الحجم به",
     }),
 
-    size_id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف الحجم مطلوب",
-      "number.base": "معرّف الحجم يجب أن يكون رقماً",
-      "number.integer": "معرّف الحجم يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الحجم يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    size_id: uuidField("معرّف الحجم", { required: true }),
 
     price: Joi.number().positive().required().messages({
       "any.required": "سعر الحجم مطلوب",
@@ -52,26 +36,16 @@ export const createProductSizeSchema = {
 // 4. updateProductSizeSchema
 export const updateProductSizeSchema = {
   params: Joi.object({
-    id: Joi.number().integer().positive().required().messages({
-      "any.required": "معرّف حجم المنتج مطلوب في الرابط",
-      "number.base": "معرّف حجم المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف حجم المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف حجم المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
+    id: uuidField("معرّف حجم المنتج", {
+      required: true,
+      requiredMessage: "معرّف حجم المنتج مطلوب في الرابط",
     }),
   }),
 
   body: Joi.object({
-    product_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف المنتج يجب أن يكون رقماً",
-      "number.integer": "معرّف المنتج يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف المنتج يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    product_id: uuidField("معرّف المنتج"),
 
-    size_id: Joi.number().integer().positive().messages({
-      "number.base": "معرّف الحجم يجب أن يكون رقماً",
-      "number.integer": "معرّف الحجم يجب أن يكون عدداً صحيحاً",
-      "number.positive": "معرّف الحجم يجب أن يكون رقماً موجباً أكبر من الصفر",
-    }),
+    size_id: uuidField("معرّف الحجم"),
 
     price: Joi.number().positive().messages({
       "number.base": "سعر الحجم يجب أن يكون رقماً",

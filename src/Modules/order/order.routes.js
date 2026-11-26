@@ -7,8 +7,11 @@ import {
 } from "./order.controller.js";
 import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
+import { validationMiddle } from "../../middleware/validation.middle.js";
+import { uuidParamSchema } from "../../utils/validationHelpers.js";
 
 const router = Router();
+const validateOrderId = validationMiddle(uuidParamSchema("id", "Order ID"));
 const managerAccess = [
   authentication,
   authorization(["admin", "branch_manager"]),
@@ -21,10 +24,10 @@ router.post("/", createOrder);
 router.get("/", ...managerAccess, getAllOrders);
 
 // Get One Order by ID (Admin or Branch Manager)
-router.get("/:id", ...managerAccess, getOneOrder);
+router.get("/:id", ...managerAccess, validateOrderId, getOneOrder);
 
 // Update Order Status (Admin or Branch Manager)
-router.patch("/:id/status", ...managerAccess, updateStatus);
-router.patch("/:id", ...managerAccess, updateStatus);
+router.patch("/:id/status", ...managerAccess, validateOrderId, updateStatus);
+router.patch("/:id", ...managerAccess, validateOrderId, updateStatus);
 
 export default router;

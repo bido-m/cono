@@ -1,0 +1,29 @@
+meta {
+  name: Get Root Menu
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/menu?branchId={{branchId}}
+  body: none
+  auth: basic
+}
+
+params:query {
+  branchId: {{branchId}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data: isArray
+}
+
+docs {
+  Public + Basic Auth root shortcut (`/menu`). Same output as `/category/menu`. `branchId` query param is optional.
+}
