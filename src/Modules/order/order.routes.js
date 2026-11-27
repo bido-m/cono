@@ -9,10 +9,12 @@ import { authentication } from "../../middleware/authentication.middle.js";
 import { authorization } from "../../middleware/authorization.middle.js";
 import { validationMiddle } from "../../middleware/validation.middle.js";
 import { uuidParamSchema } from "../../utils/validationHelpers.js";
+import { apiAuth } from "../../middleware/apiAuth.middelware.js";
 
 const router = Router();
 const validateOrderId = validationMiddle(uuidParamSchema("id", "Order ID"));
 const managerAccess = [
+  apiAuth,
   authentication,
   authorization(["admin", "branch_manager"]),
 ];
