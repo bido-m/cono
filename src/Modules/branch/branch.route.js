@@ -5,7 +5,7 @@ import { authentication } from "../../middleware/authentication.middle.js";
 import { validationMiddle } from "../../middleware/validation.middle.js";
 import { branchSchema } from "./branch.validation.js";
 import { uuidParamSchema } from "../../utils/validationHelpers.js";
-import { apiAuth } from "../../middleware/apiAuth.middelware.js";
+import apiAuth from "../../middleware/apiAuth.middelware.js";
 
 const router = Router();
 const validateBranchId = validationMiddle(uuidParamSchema("id", "Branch ID"));
