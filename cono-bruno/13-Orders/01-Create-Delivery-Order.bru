@@ -7,7 +7,12 @@ meta {
 post {
   url: {{baseUrl}}/order
   body: json
-  auth: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
 }
 
 body:json {

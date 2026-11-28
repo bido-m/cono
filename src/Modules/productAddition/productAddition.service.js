@@ -1,17 +1,22 @@
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
+import { categoryModel } from "../../DB/Models/category.model.js";
 import { additionModel } from "../../DB/Models/addition.model.js";
 import { orderDetailAdditionModel } from "../../DB/Models/orderDetailAddition.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
-const createProductAddition = async (data = {}) => {
+const createProductAddition = async (data = {}, user) => {
   const { product_id, addition_id, price = 0 } = data;
 
-  const product = await productModel.findByPk(product_id);
+  const product = await productModel.findByPk(product_id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!product) {
     throw new AppError(404, "المنتج المحدد غير موجود أو تم حذفه مسبقاً");
   }
+  assertBranchAccess(user, product.category?.branch_id);
 
   const addition = await additionModel.findByPk(addition_id);
   if (!addition) {
@@ -32,7 +37,8 @@ const createProductAddition = async (data = {}) => {
   });
 };
 
-const getAllProductAdditions = async () => {
+const getAllProductAdditions = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
   return await productAdditionModel.findAll({
     include: [
       {
@@ -47,6 +53,7 @@ const getAllProductAdditions = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
@@ -93,16 +100,25 @@ const getAdditionsByProductId = async (productId) => {
   });
 };
 
-const updateProductAddition = async (id, data = {}) => {
+const updateProductAddition = async (id, data = {}, user) => {
   const { product_id, addition_id, price } = data;
 
-  const productAddition = await productAdditionModel.findByPk(id);
+  const productAddition = await productAdditionModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        include: [{ model: categoryModel, as: "category" }],
+      },
+    ],
+  });
   if (!productAddition) {
     throw new AppError(
       404,
       "إضافة المنتج المراد تعديلها غير موجودة أو تم حذفها مسبقاً",
     );
   }
+  assertBranchAccess(user, productAddition.product?.category?.branch_id);
 
   productAddition.set({
     ...(product_id !== undefined && { product_id }),
@@ -115,10 +131,13 @@ const updateProductAddition = async (id, data = {}) => {
   }
 
   if (productAddition.changed("product_id")) {
-    const product = await productModel.findByPk(productAddition.product_id);
+    const product = await productModel.findByPk(productAddition.product_id, {
+      include: [{ model: categoryModel, as: "category" }],
+    });
     if (!product) {
       throw new AppError(404, "المنتج الجديد غير موجود أو تم حذفه مسبقاً");
     }
+    assertBranchAccess(user, product.category?.branch_id);
   }
 
   if (productAddition.changed("addition_id")) {
@@ -149,14 +168,23 @@ const updateProductAddition = async (id, data = {}) => {
   return productAddition;
 };
 
-const deleteProductAddition = async (id) => {
-  const productAddition = await productAdditionModel.findByPk(id);
+const deleteProductAddition = async (id, user) => {
+  const productAddition = await productAdditionModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        include: [{ model: categoryModel, as: "category" }],
+      },
+    ],
+  });
   if (!productAddition) {
     throw new AppError(
       404,
       "إضافة المنتج المراد حذفها غير موجودة أو تم حذفها مسبقاً",
     );
   }
+  assertBranchAccess(user, productAddition.product?.category?.branch_id);
 
   const isUsed = await orderDetailAdditionModel.count({
     where: { addition_id: productAddition.addition_id },

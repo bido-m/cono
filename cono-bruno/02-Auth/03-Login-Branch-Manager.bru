@@ -1,13 +1,18 @@
 meta {
   name: Login Branch Manager
   type: http
-  seq: 4
+  seq: 3
 }
 
 post {
   url: {{baseUrl}}/auth/login
   body: json
-  auth: none
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
 }
 
 body:json {
@@ -29,5 +34,5 @@ assert {
 }
 
 docs {
-  Logs in as branch manager and saves `managerToken`.
+  Basic Auth required. Logs in as branch manager and stores `managerToken`.
 }

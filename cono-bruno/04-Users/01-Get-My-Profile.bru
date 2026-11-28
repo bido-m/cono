@@ -7,11 +7,17 @@ meta {
 get {
   url: {{baseUrl}}/user/profile
   body: none
-  auth: none
+  auth: basic
 }
 
 headers {
   x: {{managerToken}}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 }
 
 assert {

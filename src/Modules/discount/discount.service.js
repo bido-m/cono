@@ -3,9 +3,11 @@ import { categoryModel } from "../../DB/Models/category.model.js";
 import { discountModel } from "../../DB/Models/discount.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
+import { buildActiveDiscountWhere } from "../../utils/discountHelpers.js";
 import { Op } from "sequelize";
 
-const createDiscount = async (data = {}) => {
+const createDiscount = async (data = {}, user) => {
   const {
     name,
     category_id,
@@ -21,6 +23,7 @@ const createDiscount = async (data = {}) => {
   if (!existCategory) {
     throw new AppError(404, "الصنف غير موجود");
   }
+  assertBranchAccess(user, existCategory.branch_id);
 
   if (product_id) {
     const existProduct = await productModel.findOne({
@@ -59,14 +62,21 @@ const createDiscount = async (data = {}) => {
   });
 };
 
-const getAllDiscounts = async () => {
+const getAllDiscounts = async (user, query = {}) => {
+  const { limit, offset } = parsePagination(query);
+  const categoryInclude = {
+    model: categoryModel,
+    as: "category",
+    attributes: ["id", "name", "branch_id"],
+    ...(user?.role === "branch_manager" && {
+      where: { branch_id: user.branch_id },
+      required: true,
+    }),
+  };
+
   return await discountModel.findAll({
     include: [
-      {
-        model: categoryModel,
-        as: "category",
-        attributes: ["id", "name"],
-      },
+      categoryInclude,
       {
         model: productModel,
         as: "product",
@@ -75,16 +85,17 @@ const getAllDiscounts = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
-const getDiscountById = async (id) => {
+const getDiscountById = async (id, user) => {
   const discount = await discountModel.findByPk(id, {
     include: [
       {
         model: categoryModel,
         as: "category",
-        attributes: ["id", "name"],
+        attributes: ["id", "name", "branch_id"],
       },
       {
         model: productModel,
@@ -97,34 +108,19 @@ const getDiscountById = async (id) => {
   if (!discount) {
     throw new AppError(404, "التخفيض المطلوب غير موجود او تم مسحه مسبقاً");
   }
+  assertBranchAccess(user, discount.category?.branch_id);
   return discount;
 };
 
-const getActiveDiscounts = async () => {
-  const now = new Date();
+const getActiveDiscounts = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
   return await discountModel.findAll({
-    where: {
-      is_active: true,
-      [Op.and]: [
-        {
-          [Op.or]: [
-            { starts_at: null },
-            { starts_at: { [Op.lte]: now } },
-          ],
-        },
-        {
-          [Op.or]: [
-            { ends_at: null },
-            { ends_at: { [Op.gte]: now } },
-          ],
-        },
-      ],
-    },
+    where: buildActiveDiscountWhere(),
     include: [
       {
         model: categoryModel,
         as: "category",
-        attributes: ["id", "name"],
+        attributes: ["id", "name", "branch_id"],
       },
       {
         model: productModel,
@@ -134,10 +130,11 @@ const getActiveDiscounts = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
-const updateDiscount = async (id, data = {}) => {
+const updateDiscount = async (id, data = {}, user) => {
   const {
     name,
     category_id,
@@ -149,10 +146,13 @@ const updateDiscount = async (id, data = {}) => {
     is_active,
   } = data;
 
-  const discount = await discountModel.findByPk(id);
+  const discount = await discountModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!discount) {
     throw new AppError(404, "التخفيض المطلوب غير موجود أو تم مسحه مسبقاً");
   }
+  assertBranchAccess(user, discount.category?.branch_id);
 
   discount.set({
     ...(name !== undefined && { name }),
@@ -169,11 +169,24 @@ const updateDiscount = async (id, data = {}) => {
     return discount;
   }
 
+  if (discount.type === "percentage" && Number(discount.value) > 100) {
+    throw new AppError(400, "نسبة التخفيض لا تتعدى 100%");
+  }
+
+  if (
+    discount.starts_at &&
+    discount.ends_at &&
+    new Date(discount.ends_at) <= new Date(discount.starts_at)
+  ) {
+    throw new AppError(400, "تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية");
+  }
+
   if (discount.changed("category_id")) {
     const existCategory = await categoryModel.findByPk(discount.category_id);
     if (!existCategory) {
       throw new AppError(404, "الصنف غير موجود");
     }
+    assertBranchAccess(user, existCategory.branch_id);
   }
 
   if (discount.changed("product_id") && discount.product_id) {
@@ -214,21 +227,28 @@ const updateDiscount = async (id, data = {}) => {
   return discount;
 };
 
-const toggleDiscountStatus = async (id) => {
-  const discount = await discountModel.findByPk(id);
+const toggleDiscountStatus = async (id, user) => {
+  const discount = await discountModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!discount) {
     throw new AppError(404, "التخفيض المطلوب غير موجود أو تم مسحه مسبقاً");
   }
+  assertBranchAccess(user, discount.category?.branch_id);
+
   discount.is_active = !discount.is_active;
   await discount.save();
   return discount;
 };
 
-const deleteDiscount = async (id) => {
-  const discount = await discountModel.findByPk(id);
+const deleteDiscount = async (id, user) => {
+  const discount = await discountModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!discount) {
     throw new AppError(404, "التخفيض المطلوب غير موجود أو تم مسحه مسبقاً");
   }
+  assertBranchAccess(user, discount.category?.branch_id);
 
   const isUsedInOrders = await orderDetailsModel.count({
     where: { discount_id: id },

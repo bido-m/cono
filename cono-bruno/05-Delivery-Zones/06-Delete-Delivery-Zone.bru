@@ -7,19 +7,25 @@ meta {
 delete {
   url: {{baseUrl}}/delivery/{{deleteDeliveryZoneId}}
   body: none
-  auth: none
+  auth: basic
 }
 
 headers {
   x: {{adminToken}}
 }
 
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 script:pre-request {
   const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
   const res = await axios.post(
     bru.getEnvVar("baseUrl") + "/delivery",
     { branch_id: bru.getEnvVar("branchId"), name: "Temp Zone " + Date.now(), price: 20 },
-    { headers: { x: bru.getEnvVar("adminToken") } }
+    { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
   );
   bru.setVar("deleteDeliveryZoneId", String(res.data.data.id));
 }
@@ -29,5 +35,5 @@ assert {
 }
 
 docs {
-  Admin or Branch Manager. Creates and deletes a disposable delivery zone.
+  Admin or Branch Manager + Basic Auth. Creates and deletes a disposable delivery zone.
 }

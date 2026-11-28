@@ -18,7 +18,7 @@ const creatSize = async (req, res, next) => {
 
 const getAllSizes = async (req, res, next) => {
   try {
-    const data = await sizeService.getAllSizes();
+    const data = await sizeService.getAllSizes(req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);

@@ -2,6 +2,7 @@ import { additionModel } from "../../DB/Models/addition.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
 const createAddition = async (data = {}) => {
@@ -15,8 +16,12 @@ const createAddition = async (data = {}) => {
   return await additionModel.create({ name, is_available });
 };
 
-const getAllAdditions = async () => {
-  return await additionModel.findAll({ order: [["id", "ASC"]] });
+const getAllAdditions = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
+  return await additionModel.findAll({
+    order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
+  });
 };
 
 const getAdditionById = async (id) => {

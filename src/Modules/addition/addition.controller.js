@@ -18,7 +18,7 @@ const createAddition = async (req, res, next) => {
 
 const getAllAdditions = async (req, res, next) => {
   try {
-    const data = await additionService.getAllAdditions();
+    const data = await additionService.getAllAdditions(req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);

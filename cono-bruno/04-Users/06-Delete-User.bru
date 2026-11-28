@@ -7,24 +7,34 @@ meta {
 delete {
   url: {{baseUrl}}/user/{{deleteUserId}}
   body: none
-  auth: none
+  auth: basic
 }
 
 headers {
   x: {{adminToken}}
 }
 
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 script:pre-request {
   const axios = require("axios");
+  const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
   const rand = String(Math.floor(10000000 + Math.random() * 89999999));
-  const res = await axios.post(bru.getEnvVar("baseUrl") + "/auth/register", {
-    first_name: "Temp",
-    last_name: "User",
-    phone: "015" + rand,
-    password: "Password123!",
-    confirmPassword: "Password123!",
-    role: "branch_manager"
-  });
+  const res = await axios.post(
+    bru.getEnvVar("baseUrl") + "/auth/register",
+    {
+      first_name: "Temp",
+      last_name: "User",
+      phone: "015" + rand,
+      password: "Password123!",
+      confirmPassword: "Password123!",
+      role: "branch_manager"
+    },
+    { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+  );
   bru.setVar("deleteUserId", String(res.data.data.id));
 }
 
@@ -33,5 +43,5 @@ assert {
 }
 
 docs {
-  Admin only. Admins cannot delete their own account. Creates a disposable user in pre-request and deletes it.
+  Admin only + Basic Auth. Admins cannot delete their own account. Creates a disposable user in pre-request and deletes it.
 }

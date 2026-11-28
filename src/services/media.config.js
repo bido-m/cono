@@ -1,9 +1,10 @@
 import { v2 } from "cloudinary";
+import config from "../utils/config.js";
 
 v2.config({
-    cloud_name:"gl2sbgtp",
-    api_key:"194738798496122",
-    api_secret:"Ly5Ua7NJrIQC6cCOpPqofK3psXo"
+  cloud_name: config.CLOUDINARY_CLOUD_NAME,
+  api_key: config.CLOUDINARY_API_KEY,
+  api_secret: config.CLOUDINARY_API_SECRET,
 });
 
 export default v2;

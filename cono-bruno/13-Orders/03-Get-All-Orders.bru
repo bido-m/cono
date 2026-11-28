@@ -7,7 +7,7 @@ meta {
 get {
   url: {{baseUrl}}/order?branch_id={{branchId}}
   body: none
-  auth: none
+  auth: basic
 }
 
 params:query {
@@ -18,6 +18,12 @@ params:query {
 
 headers {
   x: {{adminToken}}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 }
 
 assert {

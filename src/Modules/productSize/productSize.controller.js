@@ -9,7 +9,7 @@ import productSizeService from "./productSize.service.js";
 
 const createProductSize = async (req, res, next) => {
   try {
-    const data = await productSizeService.createProductSize(req.body);
+    const data = await productSizeService.createProductSize(req.body, req.user);
     successCreate({ res, data });
   } catch (error) {
     next(error);
@@ -18,7 +18,7 @@ const createProductSize = async (req, res, next) => {
 
 const getAllProductSizes = async (req, res, next) => {
   try {
-    const data = await productSizeService.getAllProductSizes();
+    const data = await productSizeService.getAllProductSizes(req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -48,7 +48,11 @@ const getSizesByProductId = async (req, res, next) => {
 const updateProductSize = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await productSizeService.updateProductSize(id, req.body);
+    const data = await productSizeService.updateProductSize(
+      id,
+      req.body,
+      req.user,
+    );
     successUpdate({ res, data });
   } catch (error) {
     next(error);
@@ -58,7 +62,7 @@ const updateProductSize = async (req, res, next) => {
 const deleteProductSize = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await productSizeService.deleteProductSize(id);
+    await productSizeService.deleteProductSize(id, req.user);
     successDelete({ res });
   } catch (error) {
     next(error);

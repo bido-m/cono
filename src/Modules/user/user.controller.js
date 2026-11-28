@@ -1,6 +1,7 @@
 import { userModel } from "../../DB/Models/user.model.js";
 import { branchModel } from "../../DB/Models/branch.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { parsePagination } from "../../utils/branchAccess.js";
 import { successFetch, successUpdate, successDelete } from "../../services/success.response.js";
 
 const profile = async (req,res,next) => {
@@ -24,6 +25,7 @@ const profile = async (req,res,next) => {
 
 const getAll = async (req,res,next) => {
     try {
+        const { limit, offset } = parsePagination(req.query);
         const data = await userModel.findAndCountAll({
             attributes: { exclude: ["password"] },
             include: [
@@ -34,6 +36,7 @@ const getAll = async (req,res,next) => {
                 },
             ],
             order: [["createdAt", "DESC"]],
+            ...(limit !== undefined && { limit, offset }),
         });
         successFetch({res,data});
     } catch (error) {
@@ -81,6 +84,9 @@ const changeBranch = async (req, res, next) => {
 const update = async (req, res, next) => {
   try {
     const { id } = req.params;
+    if (req.user?.role === "branch_manager" && req.user.id !== id) {
+      throw new AppError(403, "Branch managers can only update their own account!");
+    }
     const { first_name, last_name, phone, email } = req.body;
     const user = await userModel.findByPk(id);
     if (!user) throw new AppError(404, "User Not Found!");

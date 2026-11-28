@@ -4,14 +4,21 @@ docs {
   Organized, end-to-end tested Bruno collection for the **Cono** backend.
   
   ## Authentication Overview
-  1. **JWT User Token (`x` header)**:
+  1. **API Basic Auth (`Authorization: Basic ...` header)**:
+     - All API endpoints (except `GET /` health check) require Basic Auth (`API_USERNAME` / `API_PASSWORD` from `.env`).
+  2. **JWT User Token (`x` header)**:
      - Protected admin/manager routes expect the raw JWT token in a custom header named `x` (NOT `Authorization: Bearer`).
      - Obtained via `POST /auth/login`.
-  2. **API Basic Auth (`Authorization: Basic ...` header)**:
-     - Routes under `/menu`, `/category`, `/size`, `/addition`, `/product`, `/product-size`, `/product-addition`, and `/discount` require Basic Auth (`API_USERNAME` / `API_PASSWORD` from `.env`).
-  3. **Public Endpoints (no auth)**:
-     - `GET /`
-     - `POST /auth/register`
+     - After initial admin bootstrap, `POST /auth/register` requires an authenticated `admin` token in `x`.
+  3. **Public Endpoints (Basic Auth only, no JWT required)**:
+     - `GET /menu` & `GET /category/menu`
+     - `GET /category`, `GET /category/:id`, `GET /category/:id/products`
+     - `GET /product`, `GET /product/sizes`, `GET /product/category/:categoryId`, `GET /product/:id`, `GET /product/:id/details`, `GET /product/:id/additions`
+     - `GET /size`, `GET /size/:id`, `GET /size/:id/products`
+     - `GET /addition`, `GET /addition/:id`, `GET /addition/:id/products`
+     - `GET /product-size`, `GET /product-size/:id`, `GET /product-size/product/:productId`
+     - `GET /product-addition`, `GET /product-addition/:id`, `GET /product-addition/product/:productId`
+     - `GET /discount/active`
      - `POST /auth/login`
      - `POST /order`
 }

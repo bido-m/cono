@@ -4,10 +4,12 @@ import { productModel } from "../../DB/Models/product.model.js";
 import { sizeModel } from "../../DB/Models/size.model.js";
 import { discountModel } from "../../DB/Models/discount.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
-const createCategory = async (data = {}) => {
+const createCategory = async (data = {}, user) => {
   const { branch_id, name } = data;
+  assertBranchAccess(user, branch_id);
 
   const existBranch = await branchModel.findByPk(branch_id);
   if (!existBranch) {
@@ -24,7 +26,8 @@ const createCategory = async (data = {}) => {
   return await categoryModel.create({ branch_id, name });
 };
 
-const getAllCategories = async () => {
+const getAllCategories = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
   return await categoryModel.findAll({
     include: [
       {
@@ -34,6 +37,7 @@ const getAllCategories = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
@@ -108,13 +112,14 @@ const getFullMenu = async (branchId) => {
   });
 };
 
-const updateCategory = async (id, data = {}) => {
+const updateCategory = async (id, data = {}, user) => {
   const { branch_id, name } = data;
 
   const category = await categoryModel.findByPk(id);
   if (!category) {
     throw new AppError(404, "الصنف غير موجود أو تم حذفه مسبقاً");
   }
+  assertBranchAccess(user, category.branch_id);
 
   category.set({
     ...(branch_id !== undefined && { branch_id }),
@@ -126,6 +131,7 @@ const updateCategory = async (id, data = {}) => {
   }
 
   if (category.changed("branch_id")) {
+    assertBranchAccess(user, category.branch_id);
     const existBranch = await branchModel.findByPk(category.branch_id);
     if (!existBranch) {
       throw new AppError(404, "الفرع الجديد غير موجود");
@@ -151,11 +157,12 @@ const updateCategory = async (id, data = {}) => {
   return category;
 };
 
-const deleteCategory = async (id) => {
+const deleteCategory = async (id, user) => {
   const category = await categoryModel.findByPk(id);
   if (!category) {
     throw new AppError(404, "هذا الصنف غير موجود أو تم حذفه مسبقاً");
   }
+  assertBranchAccess(user, category.branch_id);
 
   const [relatedProduct, relatedDiscount] = await Promise.all([
     productModel.count({ where: { category_id: id } }),

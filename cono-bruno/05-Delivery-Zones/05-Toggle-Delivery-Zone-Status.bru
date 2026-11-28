@@ -7,11 +7,17 @@ meta {
 patch {
   url: {{baseUrl}}/delivery/{{deliveryZoneId}}
   body: none
-  auth: none
+  auth: basic
 }
 
 headers {
   x: {{adminToken}}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 }
 
 script:post-response {

@@ -1,11 +1,13 @@
 import { productSizeModel } from "../../DB/Models/productSize.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
+import { categoryModel } from "../../DB/Models/category.model.js";
 import { sizeModel } from "../../DB/Models/size.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
-const createProductSize = async (data = {}) => {
+const createProductSize = async (data = {}, user) => {
   const { size_id, product_id, price } = data;
 
   const size = await sizeModel.findByPk(size_id);
@@ -13,10 +15,13 @@ const createProductSize = async (data = {}) => {
     throw new AppError(404, "الحجم الذي أدخلته غير موجود أو تم حذفه مسبقاً");
   }
 
-  const product = await productModel.findByPk(product_id);
+  const product = await productModel.findByPk(product_id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!product) {
     throw new AppError(404, "المنتج الذي أدخلته غير موجود أو تم حذفه مسبقاً");
   }
+  assertBranchAccess(user, product.category?.branch_id);
 
   const existProductSize = await productSizeModel.findOne({
     where: { product_id, size_id },
@@ -28,7 +33,8 @@ const createProductSize = async (data = {}) => {
   return await productSizeModel.create({ product_id, size_id, price });
 };
 
-const getAllProductSizes = async () => {
+const getAllProductSizes = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
   return await productSizeModel.findAll({
     include: [
       {
@@ -43,6 +49,7 @@ const getAllProductSizes = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
@@ -89,16 +96,25 @@ const getSizesByProductId = async (productId) => {
   });
 };
 
-const updateProductSize = async (id, data = {}) => {
+const updateProductSize = async (id, data = {}, user) => {
   const { size_id, product_id, price } = data;
 
-  const productSize = await productSizeModel.findByPk(id);
+  const productSize = await productSizeModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        include: [{ model: categoryModel, as: "category" }],
+      },
+    ],
+  });
   if (!productSize) {
     throw new AppError(
       404,
       "الحجم المحدد لهذا المنتج غير موجود أو تم حذفه مسبقاً",
     );
   }
+  assertBranchAccess(user, productSize.product?.category?.branch_id);
 
   productSize.set({
     ...(size_id !== undefined && { size_id }),
@@ -118,10 +134,13 @@ const updateProductSize = async (id, data = {}) => {
   }
 
   if (productSize.changed("product_id")) {
-    const product = await productModel.findByPk(productSize.product_id);
+    const product = await productModel.findByPk(productSize.product_id, {
+      include: [{ model: categoryModel, as: "category" }],
+    });
     if (!product) {
       throw new AppError(404, "المنتج الجديد غير موجود أو تم حذفه مسبقاً");
     }
+    assertBranchAccess(user, product.category?.branch_id);
   }
 
   if (productSize.changed("size_id") || productSize.changed("product_id")) {
@@ -141,14 +160,23 @@ const updateProductSize = async (id, data = {}) => {
   return productSize;
 };
 
-const deleteProductSize = async (id) => {
-  const productSize = await productSizeModel.findByPk(id);
+const deleteProductSize = async (id, user) => {
+  const productSize = await productSizeModel.findByPk(id, {
+    include: [
+      {
+        model: productModel,
+        as: "product",
+        include: [{ model: categoryModel, as: "category" }],
+      },
+    ],
+  });
   if (!productSize) {
     throw new AppError(
       404,
       "الحجم المحدد لهذا المنتج غير موجود أو تم حذفه مسبقاً",
     );
   }
+  assertBranchAccess(user, productSize.product?.category?.branch_id);
 
   const isUsedInOrders = await orderDetailsModel.count({
     where: { product_size_id: id },

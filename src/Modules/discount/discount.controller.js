@@ -9,8 +9,8 @@ import discountService from "./discount.service.js";
 
 const createDiscount = async (req, res, next) => {
   try {
-    const data = await discountService.createDiscount(req.body);
-    successCreate({ res, data: data });
+    const data = await discountService.createDiscount(req.body, req.user);
+    successCreate({ res, data });
   } catch (error) {
     next(error);
   }
@@ -18,7 +18,7 @@ const createDiscount = async (req, res, next) => {
 
 const getAllDiscounts = async (req, res, next) => {
   try {
-    const data = await discountService.getAllDiscounts();
+    const data = await discountService.getAllDiscounts(req.user, req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -28,7 +28,7 @@ const getAllDiscounts = async (req, res, next) => {
 const getDiscountById = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await discountService.getDiscountById(id);
+    const data = await discountService.getDiscountById(id, req.user);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -37,7 +37,7 @@ const getDiscountById = async (req, res, next) => {
 
 const getActiveDiscounts = async (req, res, next) => {
   try {
-    const data = await discountService.getActiveDiscounts();
+    const data = await discountService.getActiveDiscounts(req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -47,7 +47,7 @@ const getActiveDiscounts = async (req, res, next) => {
 const updateDiscount = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await discountService.updateDiscount(id, req.body);
+    const data = await discountService.updateDiscount(id, req.body, req.user);
     successUpdate({ res, data });
   } catch (error) {
     next(error);
@@ -57,7 +57,7 @@ const updateDiscount = async (req, res, next) => {
 const toggleDiscountStatus = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await discountService.toggleDiscountStatus(id);
+    const data = await discountService.toggleDiscountStatus(id, req.user);
     successUpdate({
       res,
       data,
@@ -71,7 +71,7 @@ const toggleDiscountStatus = async (req, res, next) => {
 const deleteDiscount = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await discountService.deleteDiscount(id);
+    await discountService.deleteDiscount(id, req.user);
     successDelete({ res });
   } catch (error) {
     next(error);

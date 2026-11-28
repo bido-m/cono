@@ -7,11 +7,17 @@ meta {
 post {
   url: {{baseUrl}}/delivery
   body: json
-  auth: none
+  auth: basic
 }
 
 headers {
   x: {{adminToken}}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
 }
 
 body:json {

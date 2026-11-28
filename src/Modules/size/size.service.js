@@ -2,6 +2,7 @@ import { sizeModel } from "../../DB/Models/size.model.js";
 import { productModel } from "../../DB/Models/product.model.js";
 import { productSizeModel } from "../../DB/Models/productSize.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { parsePagination } from "../../utils/branchAccess.js";
 import { Op } from "sequelize";
 
 const creatSize = async (data = {}) => {
@@ -15,8 +16,12 @@ const creatSize = async (data = {}) => {
   return await sizeModel.create({ size_name, is_available });
 };
 
-const getAllSizes = async () => {
-  return await sizeModel.findAll({ order: [["id", "ASC"]] });
+const getAllSizes = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
+  return await sizeModel.findAll({
+    order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
+  });
 };
 
 const getSizeById = async (id) => {

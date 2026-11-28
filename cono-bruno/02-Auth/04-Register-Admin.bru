@@ -1,13 +1,22 @@
 meta {
   name: Register Admin
   type: http
-  seq: 1
+  seq: 4
 }
 
 post {
   url: {{baseUrl}}/auth/register
   body: json
-  auth: none
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
 }
 
 body:json {
@@ -27,13 +36,6 @@ script:pre-request {
   const phone = "010" + rand;
   bru.setVar("runAdminPhone", phone);
   bru.setVar("runAdminEmail", "admin_" + rand + "@cono.com");
-  bru.setEnvVar("adminPhone", phone);
-}
-
-script:post-response {
-  if (res.status === 201 && res.body?.data?.id) {
-    bru.setEnvVar("adminUserId", String(res.body.data.id));
-  }
 }
 
 assert {
@@ -42,5 +44,5 @@ assert {
 }
 
 docs {
-  Registers a new admin user. Generates a fresh valid Egyptian phone number per run so repeated collection runs do not hit 409 Conflict.
+  Admin token + Basic Auth required (except initial bootstrap when 0 admins exist in DB). Keeps primary `adminPhone` untouched.
 }

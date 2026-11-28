@@ -7,9 +7,11 @@ import { productSizeModel } from "../../DB/Models/productSize.model.js";
 import { productAdditionModel } from "../../DB/Models/productAddition.model.js";
 import { orderDetailsModel } from "../../DB/Models/orderDetails.model.js";
 import { AppError } from "../../utils/AppError.js";
+import { assertBranchAccess, parsePagination } from "../../utils/branchAccess.js";
+import { buildActiveDiscountWhere } from "../../utils/discountHelpers.js";
 import { Op } from "sequelize";
 
-const createProduct = async (data = {}) => {
+const createProduct = async (data = {}, user) => {
   const {
     category_id,
     product_name,
@@ -22,6 +24,7 @@ const createProduct = async (data = {}) => {
   if (!existCategory) {
     throw new AppError(404, "الصنف الذي ادخلته غير موجود او محذوف مسبقاً");
   }
+  assertBranchAccess(user, existCategory.branch_id);
 
   const existProduct = await productModel.findOne({
     where: { category_id, product_name },
@@ -39,13 +42,14 @@ const createProduct = async (data = {}) => {
   });
 };
 
-const getAllProducts = async () => {
+const getAllProducts = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
   return await productModel.findAll({
     include: [
       {
         model: categoryModel,
         as: "category",
-        attributes: ["id", "name"],
+        attributes: ["id", "name", "branch_id"],
       },
       {
         model: sizeModel,
@@ -55,16 +59,27 @@ const getAllProducts = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
 const getProductById = async (id) => {
+  const activeDiscountWhere = buildActiveDiscountWhere();
+
   const product = await productModel.findByPk(id, {
     include: [
       {
         model: categoryModel,
         as: "category",
-        attributes: ["id", "name"],
+        attributes: ["id", "name", "branch_id"],
+        include: [
+          {
+            model: discountModel,
+            as: "discounts",
+            where: { ...activeDiscountWhere, product_id: null },
+            required: false,
+          },
+        ],
       },
       {
         model: sizeModel,
@@ -81,7 +96,7 @@ const getProductById = async (id) => {
       {
         model: discountModel,
         as: "discounts",
-        where: { is_active: true },
+        where: activeDiscountWhere,
         required: false,
       },
     ],
@@ -120,8 +135,9 @@ const getProductAdditions = async (id) => {
   return product;
 };
 
-const getProductsWithSizes = async () => {
-  const products = await productModel.findAll({
+const getProductsWithSizes = async (query = {}) => {
+  const { limit, offset } = parsePagination(query);
+  return await productModel.findAll({
     attributes: ["id", "product_name", "image_url", "is_available"],
     include: [
       {
@@ -135,17 +151,17 @@ const getProductsWithSizes = async () => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
-
-  return products;
 };
 
-const getProductsByCategory = async (categoryId) => {
+const getProductsByCategory = async (categoryId, query = {}) => {
   const category = await categoryModel.findByPk(categoryId);
   if (!category) {
     throw new AppError(404, "الصنف المحدد غير موجود");
   }
 
+  const { limit, offset } = parsePagination(query);
   return await productModel.findAll({
     where: { category_id: categoryId },
     include: [
@@ -157,22 +173,21 @@ const getProductsByCategory = async (categoryId) => {
       },
     ],
     order: [["id", "ASC"]],
+    ...(limit !== undefined && { limit, offset }),
   });
 };
 
-const updateProduct = async (id, data = {}) => {
-  const {
-    category_id,
-    product_name,
-    description,
-    image_url,
-    is_available,
-  } = data;
+const updateProduct = async (id, data = {}, user) => {
+  const { category_id, product_name, description, image_url, is_available } =
+    data;
 
-  const product = await productModel.findByPk(id);
+  const product = await productModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!product) {
     throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
   }
+  assertBranchAccess(user, product.category?.branch_id);
 
   product.set({
     ...(category_id !== undefined && { category_id }),
@@ -191,6 +206,7 @@ const updateProduct = async (id, data = {}) => {
     if (!category) {
       throw new AppError(404, "الصنف الجديد غير موجود");
     }
+    assertBranchAccess(user, category.branch_id);
   }
 
   if (product.changed("product_name") || product.changed("category_id")) {
@@ -211,21 +227,28 @@ const updateProduct = async (id, data = {}) => {
   return product;
 };
 
-const toggleProductStatus = async (id) => {
-  const product = await productModel.findByPk(id);
+const toggleProductStatus = async (id, user) => {
+  const product = await productModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!product) {
     throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
   }
+  assertBranchAccess(user, product.category?.branch_id);
+
   product.is_available = !product.is_available;
   await product.save();
   return product;
 };
 
-const deleteProduct = async (id) => {
-  const product = await productModel.findByPk(id);
+const deleteProduct = async (id, user) => {
+  const product = await productModel.findByPk(id, {
+    include: [{ model: categoryModel, as: "category" }],
+  });
   if (!product) {
     throw new AppError(404, "المنتج غير موجود او محذوف مسبقاً");
   }
+  assertBranchAccess(user, product.category?.branch_id);
 
   const isUsedInOrders = await orderDetailsModel.count({
     where: { product_id: id },
@@ -238,7 +261,6 @@ const deleteProduct = async (id) => {
     );
   }
 
-  // Delete pivot associations cleanly
   await Promise.all([
     productSizeModel.destroy({ where: { product_id: id } }),
     productAdditionModel.destroy({ where: { product_id: id } }),

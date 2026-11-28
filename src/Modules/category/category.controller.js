@@ -9,7 +9,7 @@ import {
 
 const createCategory = async (req, res, next) => {
   try {
-    const data = await categoryService.createCategory(req.body);
+    const data = await categoryService.createCategory(req.body, req.user);
     successCreate({ res, data });
   } catch (error) {
     next(error);
@@ -18,7 +18,7 @@ const createCategory = async (req, res, next) => {
 
 const getAllCategories = async (req, res, next) => {
   try {
-    const data = await categoryService.getAllCategories();
+    const data = await categoryService.getAllCategories(req.query);
     successFetch({ res, data });
   } catch (error) {
     next(error);
@@ -58,7 +58,7 @@ const getFullMenu = async (req, res, next) => {
 const updateCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    const data = await categoryService.updateCategory(id, req.body);
+    const data = await categoryService.updateCategory(id, req.body, req.user);
     successUpdate({ res, data });
   } catch (error) {
     next(error);
@@ -68,7 +68,7 @@ const updateCategory = async (req, res, next) => {
 const deleteCategory = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await categoryService.deleteCategory(id);
+    await categoryService.deleteCategory(id, req.user);
     successDelete({ res });
   } catch (error) {
     next(error);
