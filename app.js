@@ -35,6 +35,4 @@ app.get("/", (req, res) => {
   });
 });
 app.use(globalError);
-app.listen(3000, () => {
-  console.log("server is running");
-});
+export default app;
