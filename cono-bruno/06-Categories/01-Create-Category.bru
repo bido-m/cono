@@ -27,7 +27,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("categoryName", "Burgers " + Date.now());
+  const base = (bru.getEnvVar("categoryName") || "Burgers").trim().slice(0, 70);
+  bru.setVar("categoryName", base + " " + Date.now());
 }
 
 script:post-response {

@@ -26,7 +26,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedSizeName", "Double-" + Date.now());
+  const base = (bru.getEnvVar("updatedSizeName") || "Double").trim().slice(0, 35);
+  bru.setVar("updatedSizeName", base + "-" + Date.now());
 }
 
 assert {

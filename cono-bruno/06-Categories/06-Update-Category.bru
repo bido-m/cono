@@ -27,7 +27,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedCategoryName", "Smash Burgers " + Date.now());
+  const base = (bru.getEnvVar("updatedCategoryName") || "Smash Burgers").trim().slice(0, 70);
+  bru.setVar("updatedCategoryName", base + " " + Date.now());
 }
 
 assert {

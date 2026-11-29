@@ -33,7 +33,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("discountName", "Offer " + String(Date.now()).slice(-6));
+  const base = (bru.getEnvVar("discountName") || "Offer").trim().slice(0, 40);
+  bru.setVar("discountName", base + " " + String(Date.now()).slice(-6));
   bru.setVar("discountStartsAt", new Date(Date.now() + 60 * 1000).toISOString());
   bru.setVar("discountEndsAt", new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString());
 }

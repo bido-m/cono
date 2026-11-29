@@ -26,7 +26,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedAdditionName", "Cheddar Sauce " + Date.now());
+  const base = (bru.getEnvVar("updatedAdditionName") || "Cheddar Sauce").trim().slice(0, 70);
+  bru.setVar("updatedAdditionName", base + " " + Date.now());
 }
 
 assert {

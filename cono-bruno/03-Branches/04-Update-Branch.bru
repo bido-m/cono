@@ -12,12 +12,11 @@ put {
 
 headers {
   x: {{adminToken}}
+}
 
 auth:basic {
   username: {{apiUsername}}
   password: {{apiPassword}}
-}
-
 }
 
 body:json {
@@ -30,7 +29,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedBranchName", "Nasr City Main " + Date.now());
+  const base = (bru.getEnvVar("updatedBranchName") || "Nasr City Main").trim().slice(0, 70);
+  bru.setVar("updatedBranchName", base + " " + Date.now());
 }
 
 assert {

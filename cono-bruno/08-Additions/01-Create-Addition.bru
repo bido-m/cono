@@ -27,7 +27,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("additionName", "Extra Cheddar " + Date.now());
+  const base = (bru.getEnvVar("additionName") || "Extra Cheddar").trim().slice(0, 70);
+  bru.setVar("additionName", base + " " + Date.now());
 }
 
 script:post-response {

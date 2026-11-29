@@ -12,12 +12,11 @@ post {
 
 headers {
   x: {{adminToken}}
+}
 
 auth:basic {
   username: {{apiUsername}}
   password: {{apiPassword}}
-}
-
 }
 
 body:json {
@@ -30,7 +29,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("zoneName", "Abbas Zone " + Date.now());
+  const base = (bru.getEnvVar("zoneName") || "Abbas Zone").trim().slice(0, 70);
+  bru.setVar("zoneName", base + " " + Date.now());
 }
 
 script:post-response {

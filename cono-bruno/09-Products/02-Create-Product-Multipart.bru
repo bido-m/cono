@@ -28,12 +28,13 @@ body:multipart-form {
 }
 
 script:pre-request {
-  bru.setVar("mpProductName", "Multipart Burger " + Date.now());
+  const base = (bru.getEnvVar("mpProductName") || "Multipart Burger").trim().slice(0, 100);
+  bru.setVar("mpProductName", base + " " + Date.now());
 }
 
 script:post-response {
   if (res.status === 201 && res.body?.data?.id) {
-    bru.setEnvVar("tempProductId", String(res.data?.id || res.body.data.id));
+    bru.setEnvVar("tempProductId", String(res.body.data.id));
   }
 }
 

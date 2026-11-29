@@ -30,7 +30,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedProductName", "Classic Smash Burger Pro " + Date.now());
+  const base = (bru.getEnvVar("updatedProductName") || "Classic Smash Burger Pro").trim().slice(0, 100);
+  bru.setVar("updatedProductName", base + " " + Date.now());
 }
 
 assert {

@@ -27,7 +27,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("sizeName", "Size-" + Date.now());
+  const base = (bru.getEnvVar("sizeName") || "Size").trim().slice(0, 35);
+  bru.setVar("sizeName", base + "-" + Date.now());
 }
 
 script:post-response {

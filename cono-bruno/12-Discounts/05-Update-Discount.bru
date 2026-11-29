@@ -30,7 +30,8 @@ body:json {
 }
 
 script:pre-request {
-  bru.setVar("updatedDiscountName", "Offer Pro " + String(Date.now()).slice(-6));
+  const base = (bru.getEnvVar("updatedDiscountName") || "Offer Pro").trim().slice(0, 40);
+  bru.setVar("updatedDiscountName", base + " " + String(Date.now()).slice(-6));
 }
 
 assert {
