@@ -7,4 +7,3 @@ console.log(token);
 
 const realToken = `Basic ${token}`;
 console.log(apiAuth(realToken));
-

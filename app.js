@@ -10,6 +10,7 @@ import categoryController from "./src/Modules/category/category.controller.js";
 import categoryValidation from "./src/Modules/category/category.validation.js";
 import { config } from "dotenv";
 config();
+
 const app = express();
 setupRelation();
 await DBconn();
@@ -27,7 +28,12 @@ app.use("/size", allRouter.sizeRouter);
 app.use("/product-size", allRouter.productSizeRouter);
 app.use("/product-addition", allRouter.productAdditionRouter);
 app.use("/order", allRouter.orderRouter);
-app.get("/menu", apiAuth, validationMiddle(categoryValidation.fullMenuSchema), categoryController.getFullMenu);
+app.get(
+  "/menu",
+  apiAuth,
+  validationMiddle(categoryValidation.fullMenuSchema),
+  categoryController.getFullMenu,
+);
 app.get("/", (req, res) => {
   return res.status(200).json({
     succses: true,
@@ -35,4 +41,7 @@ app.get("/", (req, res) => {
   });
 });
 app.use(globalError);
+app.listen(3000, () => {
+  console.log("Server Is Running....");
+});
 export default app;
