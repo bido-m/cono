@@ -18,6 +18,7 @@
   },
   "homepage": "https://github.com/bido-m/cono#readme",
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "bcrypt": "^6.0.0",
     "cloudinary": "^2.11.0",
     "crypto-js": "^4.2.0",
