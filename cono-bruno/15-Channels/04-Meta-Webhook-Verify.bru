@@ -1,0 +1,25 @@
+meta {
+  name: Meta Webhook Verify Handshake
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/webhooks/meta?hub.mode=subscribe&hub.verify_token={{channelVerifyToken}}&hub.challenge=123456
+  body: none
+  auth: none
+}
+
+params:query {
+  hub.mode: subscribe
+  hub.verify_token: {{channelVerifyToken}}
+  hub.challenge: 123456
+}
+
+assert {
+  res.status: eq 200
+}
+
+docs {
+  Meta Webhooks verification endpoint (`GET /webhooks/meta`). Meta calls this when clicking "Verify and Save" for WhatsApp, Messenger, or Instagram webhooks using `META_VERIFY_TOKEN` (or a registered connection's `verify_token`).
+}

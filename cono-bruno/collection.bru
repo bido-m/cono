@@ -1,11 +1,11 @@
 docs {
   # Cono API Collection
-  
-  Organized, end-to-end tested Bruno collection for the **Cono** backend.
-  
+
+  Organized, end-to-end Bruno collection for the **Cono** backend (ready for Frontend & Omnichannel handoff).
+
   ## Authentication Overview
   1. **API Basic Auth (`Authorization: Basic ...` header)**:
-     - All API endpoints (except `GET /` health check) require Basic Auth (`API_USERNAME` / `API_PASSWORD` from `.env`).
+     - All API endpoints (except `GET /` health check and `GET/POST /webhooks/meta`) require Basic Auth (`API_USERNAME` / `API_PASSWORD` from `.env`).
   2. **JWT User Token (`x` header)**:
      - Protected admin/manager routes expect the raw JWT token in a custom header named `x` (NOT `Authorization: Bearer`).
      - Obtained via `POST /auth/login`.
@@ -20,5 +20,13 @@ docs {
      - `GET /product-addition`, `GET /product-addition/:id`, `GET /product-addition/product/:productId`
      - `GET /discount/active`
      - `POST /auth/login`
-     - `POST /order`
+     - `POST /order` (returns human-readable `tracking_code` e.g. `ORD-1001` and `source`)
+     - `POST /ai/chat` (supports text JSON & `multipart/form-data` with voice notes/images in `media`)
+
+  ## AI Unified Inbox & Channels (Staff / Admin)
+  - `POST /ai/admin/chat` (Admin/Manager AI assistant)
+  - `GET/PUT /ai/config`, `PATCH /ai/toggle` (Admin dynamic business rules & kill switches)
+  - `GET /ai/conversations`, `GET /ai/conversations/:id/messages`, `PATCH /ai/conversations/:id/read`, `PATCH /ai/conversations/:id/toggle`, `POST /ai/conversations/:id/reply`
+  - `GET /channels`, `PUT/POST /channels`, `PATCH /channels/:id/toggle` (Admin encrypted Meta channel setup)
+  - `GET/POST /webhooks/meta` (Meta Cloud/Graph API webhook for WhatsApp, Messenger, Instagram)
 }

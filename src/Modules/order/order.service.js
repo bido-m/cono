@@ -18,6 +18,10 @@ import {
   buildActiveDiscountWhere,
   calculateDiscountAmount,
 } from "../../utils/discountHelpers.js";
+import {
+  nextPrefixedCode,
+  normalizePrefixedCode,
+} from "../../utils/trackingCode.js";
 
 const isDiscountCurrentlyValid = (discount, now) => {
   if (!discount || !discount.is_active) return false;
@@ -26,16 +30,98 @@ const isDiscountCurrentlyValid = (discount, now) => {
   return true;
 };
 
-export const createOrderService = async (orderPayload) => {
+const resolveItemAdditions = async (
+  additions = [],
+  product,
+  transaction,
+) => {
+  let perUnitAdditionsTotal = 0;
+  const verifiedAdditions = [];
+
+  for (const add of additions) {
+    const productAddition = await productAdditionModel.findOne({
+      where: { product_id: product.id, addition_id: add.addition_id },
+      include: [{ model: additionModel, as: "addition" }],
+      ...(transaction && { transaction }),
+    });
+
+    if (!productAddition || !productAddition.addition) {
+      throw new AppError(
+        400,
+        `Addition ${add.addition_id} is not available for product "${product.product_name}"`,
+      );
+    }
+    if (!productAddition.addition.is_available) {
+      throw new AppError(
+        400,
+        `Addition "${productAddition.addition.name}" is currently unavailable`,
+      );
+    }
+
+    const addPrice = Number(productAddition.price);
+    const addQty = Number(add.quantity || 1);
+    perUnitAdditionsTotal += addPrice * addQty;
+
+    verifiedAdditions.push({
+      addition_id: productAddition.addition.id,
+      addition_name: productAddition.addition.name,
+      price: addPrice,
+      quantity: addQty,
+    });
+  }
+
+  return { perUnitAdditionsTotal, verifiedAdditions };
+};
+
+const resolveItemDiscount = async (item, product, now, transaction) => {
+  if (item.discount_id) {
+    const requestedDiscount = await discountModel.findByPk(item.discount_id, {
+      ...(transaction && { transaction }),
+    });
+    if (!requestedDiscount) {
+      throw new AppError(404, `Discount ${item.discount_id} not found`);
+    }
+
+    const matchesProduct = requestedDiscount.product_id === product.id;
+    const matchesCategoryOnly =
+      requestedDiscount.product_id === null &&
+      requestedDiscount.category_id === product.category_id;
+
+    if (!matchesProduct && !matchesCategoryOnly) {
+      throw new AppError(
+        400,
+        `Discount "${requestedDiscount.name}" does not apply to product "${product.product_name}"`,
+      );
+    }
+
+    return isDiscountCurrentlyValid(requestedDiscount, now)
+      ? requestedDiscount
+      : null;
+  }
+
+  return await discountModel.findOne({
+    where: {
+      ...buildActiveDiscountWhere(now),
+      [Op.or]: [
+        { product_id: product.id },
+        { category_id: product.category_id, product_id: null },
+      ],
+    },
+    order: [["product_id", "DESC"]],
+    ...(transaction && { transaction }),
+  });
+};
+
+/**
+ * Validates branch, delivery zone, item availability, and computes authoritative totals.
+ * Shared by both previewOrderService (read-only) and createOrderService (transactional).
+ */
+const prepareOrderCalculation = async (orderPayload, transaction = null) => {
   const {
     branch_id,
     order_type,
-    full_name,
-    phone,
-    reserve_phone,
     address_details,
     delivery_zone_id,
-    kitchen_notes,
     items,
   } = orderPayload;
 
@@ -43,22 +129,32 @@ export const createOrderService = async (orderPayload) => {
     throw new AppError(400, "Order must contain at least one item!");
   }
 
-  const branch = await branchModel.findByPk(branch_id);
+  const branch = await branchModel.findByPk(branch_id, {
+    ...(transaction && { transaction }),
+  });
   if (!branch) throw new AppError(404, "Branch Not Found!");
   if (!branch.accept_order) {
     throw new AppError(400, "This branch is currently not accepting orders!");
   }
 
   let delivery_fee = 0;
+  let deliveryZoneName = null;
   if (order_type === "delivery") {
     if (!delivery_zone_id) {
-      throw new AppError(400, "delivery_zone_id is required for delivery orders!");
+      throw new AppError(
+        400,
+        "delivery_zone_id is required for delivery orders!",
+      );
     }
     if (!address_details) {
-      throw new AppError(400, "address_details is required for delivery orders!");
+      throw new AppError(
+        400,
+        "address_details is required for delivery orders!",
+      );
     }
     const zone = await deliveryZoneModel.findOne({
       where: { id: delivery_zone_id, branch_id, is_available: true },
+      ...(transaction && { transaction }),
     });
     if (!zone) {
       throw new AppError(
@@ -67,18 +163,163 @@ export const createOrderService = async (orderPayload) => {
       );
     }
     delivery_fee = Number(zone.price);
+    deliveryZoneName = zone.name;
   }
 
   const now = new Date();
+  let subtotal = 0;
+  let discount_amount = 0;
+  const preparedItems = [];
+
+  for (const item of items) {
+    const product = await productModel.findByPk(item.product_id, {
+      include: [{ model: categoryModel, as: "category" }],
+      ...(transaction && { transaction }),
+    });
+
+    if (!product) {
+      throw new AppError(404, `Product ${item.product_id} not found`);
+    }
+    if (!product.is_available) {
+      throw new AppError(
+        400,
+        `Product "${product.product_name}" is currently unavailable`,
+      );
+    }
+    if (product.category?.branch_id !== branch_id) {
+      throw new AppError(
+        400,
+        `Product "${product.product_name}" does not belong to the selected branch`,
+      );
+    }
+
+    const productSize = await productSizeModel.findOne({
+      where: { id: item.product_size_id, product_id: product.id },
+      include: [{ model: sizeModel, as: "size" }],
+      ...(transaction && { transaction }),
+    });
+
+    if (!productSize) {
+      throw new AppError(
+        400,
+        `Invalid product_size_id for product "${product.product_name}"`,
+      );
+    }
+    if (productSize.size && !productSize.size.is_available) {
+      throw new AppError(
+        400,
+        `Selected size "${productSize.size.size_name}" is currently unavailable`,
+      );
+    }
+
+    const unitPrice = Number(productSize.price);
+    const itemQty = Number(item.quantity);
+    const { perUnitAdditionsTotal, verifiedAdditions } =
+      await resolveItemAdditions(item.additions, product, transaction);
+
+    const lineSubtotal = Number(
+      ((unitPrice + perUnitAdditionsTotal) * itemQty).toFixed(2),
+    );
+    subtotal += lineSubtotal;
+
+    const appliedDiscount = await resolveItemDiscount(
+      item,
+      product,
+      now,
+      transaction,
+    );
+    const lineDiscount = calculateDiscountAmount(appliedDiscount, lineSubtotal);
+    discount_amount += lineDiscount;
+    const lineTotal = Number((lineSubtotal - lineDiscount).toFixed(2));
+
+    preparedItems.push({
+      product_id: product.id,
+      product_size_id: productSize.id,
+      discount_id: appliedDiscount ? appliedDiscount.id : null,
+      discount_name: appliedDiscount ? appliedDiscount.name : null,
+      product_name: product.product_name,
+      size_name: productSize.size ? productSize.size.size_name : null,
+      product_price: unitPrice,
+      quantity: itemQty,
+      line_subtotal: lineSubtotal,
+      line_discount: lineDiscount,
+      total_price: lineTotal,
+      has_discount: Boolean(appliedDiscount && lineDiscount > 0),
+      additions: verifiedAdditions,
+    });
+  }
+
+  const total_amount = Math.max(0, subtotal - discount_amount + delivery_fee);
+
+  return {
+    branch_id,
+    branch_name: branch.name,
+    delivery_zone_name: deliveryZoneName,
+    order_type,
+    subtotal: Number(subtotal.toFixed(2)),
+    discount_amount: Number(discount_amount.toFixed(2)),
+    delivery_fee: Number(delivery_fee.toFixed(2)),
+    total_amount: Number(total_amount.toFixed(2)),
+    preparedItems,
+  };
+};
+
+/**
+ * Calculates a read-only server quote for an order without persisting anything to DB.
+ */
+export const previewOrderService = async (orderPayload) => {
+  const quote = await prepareOrderCalculation(orderPayload);
+  return {
+    branch_id: quote.branch_id,
+    branch_name: quote.branch_name,
+    delivery_zone_name: quote.delivery_zone_name,
+    order_type: quote.order_type,
+    subtotal: quote.subtotal,
+    discount_amount: quote.discount_amount,
+    delivery_fee: quote.delivery_fee,
+    total_amount: quote.total_amount,
+    items: quote.preparedItems.map((i) => ({
+      product_name: i.product_name,
+      size_name: i.size_name,
+      quantity: i.quantity,
+      unit_price: i.product_price,
+      additions: i.additions.map((a) => ({
+        name: a.addition_name,
+        price: a.price,
+        quantity: a.quantity,
+      })),
+      discount_applied: i.discount_name,
+      line_total: i.total_price,
+    })),
+  };
+};
+
+export const createOrderService = async (orderPayload) => {
+  const {
+    branch_id,
+    order_type,
+    source = "web",
+    full_name,
+    phone,
+    reserve_phone,
+    address_details,
+    delivery_zone_id,
+    kitchen_notes,
+  } = orderPayload;
+
   const transaction = await sequelize.transaction();
   try {
-    let subtotal = 0;
-    let discount_amount = 0;
+    const calc = await prepareOrderCalculation(orderPayload, transaction);
+    const tracking_code = await nextPrefixedCode("order_tracking_seq", "ORD-", {
+      transaction,
+    });
 
     const order = await orderModel.create(
       {
+        tracking_code,
         branch_id,
         order_type,
+        source,
         full_name,
         phone,
         reserve_phone,
@@ -86,148 +327,33 @@ export const createOrderService = async (orderPayload) => {
         delivery_zone_id: order_type === "delivery" ? delivery_zone_id : null,
         kitchen_notes,
         order_status: "received",
-        delivery_fee,
-        subtotal: 0,
-        discount_amount: 0,
-        total_amount: 0,
+        subtotal: calc.subtotal.toFixed(2),
+        discount_amount: calc.discount_amount.toFixed(2),
+        delivery_fee: calc.delivery_fee.toFixed(2),
+        total_amount: calc.total_amount.toFixed(2),
       },
       { transaction },
     );
 
-    for (const item of items) {
-      const product = await productModel.findByPk(item.product_id, {
-        include: [{ model: categoryModel, as: "category" }],
-        transaction,
-      });
-
-      if (!product) {
-        throw new AppError(404, `Product ${item.product_id} not found`);
-      }
-      if (!product.is_available) {
-        throw new AppError(400, `Product "${product.product_name}" is currently unavailable`);
-      }
-      if (product.category?.branch_id !== branch_id) {
-        throw new AppError(400, `Product "${product.product_name}" does not belong to the selected branch`);
-      }
-
-      const productSize = await productSizeModel.findOne({
-        where: { id: item.product_size_id, product_id: product.id },
-        include: [{ model: sizeModel, as: "size" }],
-        transaction,
-      });
-
-      if (!productSize) {
-        throw new AppError(400, `Invalid product_size_id for product "${product.product_name}"`);
-      }
-      if (productSize.size && !productSize.size.is_available) {
-        throw new AppError(400, `Selected size "${productSize.size.size_name}" is currently unavailable`);
-      }
-
-      const unitPrice = Number(productSize.price);
-      const itemQty = Number(item.quantity);
-
-      let perUnitAdditionsTotal = 0;
-      const verifiedAdditions = [];
-
-      if (item.additions && item.additions.length) {
-        for (const add of item.additions) {
-          const productAddition = await productAdditionModel.findOne({
-            where: { product_id: product.id, addition_id: add.addition_id },
-            include: [{ model: additionModel, as: "addition" }],
-            transaction,
-          });
-
-          if (!productAddition || !productAddition.addition) {
-            throw new AppError(
-              400,
-              `Addition ${add.addition_id} is not available for product "${product.product_name}"`,
-            );
-          }
-          if (!productAddition.addition.is_available) {
-            throw new AppError(
-              400,
-              `Addition "${productAddition.addition.name}" is currently unavailable`,
-            );
-          }
-
-          const addPrice = Number(productAddition.price);
-          const addQty = Number(add.quantity || 1);
-          perUnitAdditionsTotal += addPrice * addQty;
-
-          verifiedAdditions.push({
-            addition_id: productAddition.addition.id,
-            addition_name: productAddition.addition.name,
-            price: addPrice,
-            quantity: addQty,
-          });
-        }
-      }
-
-      const lineSubtotal = Number(
-        ((unitPrice + perUnitAdditionsTotal) * itemQty).toFixed(2),
-      );
-      subtotal += lineSubtotal;
-
-      // Resolve applicable discount (explicitly requested OR active product/category discount)
-      let appliedDiscount = null;
-      if (item.discount_id) {
-        const requestedDiscount = await discountModel.findByPk(item.discount_id, {
-          transaction,
-        });
-        if (!requestedDiscount) {
-          throw new AppError(404, `Discount ${item.discount_id} not found`);
-        }
-        const matchesProduct = requestedDiscount.product_id === product.id;
-        const matchesCategoryOnly =
-          requestedDiscount.product_id === null &&
-          requestedDiscount.category_id === product.category_id;
-
-        if (!matchesProduct && !matchesCategoryOnly) {
-          throw new AppError(
-            400,
-            `Discount "${requestedDiscount.name}" does not apply to product "${product.product_name}"`,
-          );
-        }
-
-        if (isDiscountCurrentlyValid(requestedDiscount, now)) {
-          appliedDiscount = requestedDiscount;
-        }
-      } else {
-        appliedDiscount = await discountModel.findOne({
-          where: {
-            ...buildActiveDiscountWhere(now),
-            [Op.or]: [
-              { product_id: product.id },
-              { category_id: product.category_id, product_id: null },
-            ],
-          },
-          order: [["product_id", "DESC"]], // Prefer product-specific discount over category-wide
-          transaction,
-        });
-      }
-
-      const lineDiscount = calculateDiscountAmount(appliedDiscount, lineSubtotal);
-      discount_amount += lineDiscount;
-      const lineTotal = Number((lineSubtotal - lineDiscount).toFixed(2));
-
+    for (const item of calc.preparedItems) {
       const orderDetail = await orderDetailsModel.create(
         {
           order_id: order.id,
-          product_id: product.id,
-          product_size_id: productSize.id,
-          discount_id: appliedDiscount ? appliedDiscount.id : null,
-          product_name: product.product_name,
-          size_name: productSize.size ? productSize.size.size_name : null,
-          product_price: unitPrice,
-          quantity: itemQty,
-          total_price: lineTotal,
-          has_discount: Boolean(appliedDiscount && lineDiscount > 0),
+          product_id: item.product_id,
+          product_size_id: item.product_size_id,
+          discount_id: item.discount_id,
+          product_name: item.product_name,
+          size_name: item.size_name,
+          product_price: item.product_price,
+          quantity: item.quantity,
+          total_price: item.total_price,
+          has_discount: item.has_discount,
         },
         { transaction },
       );
 
-      if (verifiedAdditions.length) {
-        const additionsToInsert = verifiedAdditions.map((add) => ({
+      if (item.additions.length) {
+        const additionsToInsert = item.additions.map((add) => ({
           order_detail_id: orderDetail.id,
           ...add,
         }));
@@ -238,17 +364,6 @@ export const createOrderService = async (orderPayload) => {
       }
     }
 
-    const total_amount = Math.max(0, subtotal - discount_amount + delivery_fee);
-    await order.update(
-      {
-        subtotal: subtotal.toFixed(2),
-        discount_amount: discount_amount.toFixed(2),
-        delivery_fee: delivery_fee.toFixed(2),
-        total_amount: total_amount.toFixed(2),
-      },
-      { transaction },
-    );
-
     await transaction.commit();
     return order;
   } catch (error) {
@@ -258,7 +373,7 @@ export const createOrderService = async (orderPayload) => {
 };
 
 export const getAllOrdersService = async ({ user, query }) => {
-  const { status, order_type, branch_id } = query;
+  const { status, order_type, source, branch_id, phone, tracking_code } = query;
   const { limit, offset } = parsePagination(query);
   const where = {};
 
@@ -269,6 +384,11 @@ export const getAllOrdersService = async ({ user, query }) => {
   }
   if (status) where.order_status = status;
   if (order_type) where.order_type = order_type;
+  if (source) where.source = source;
+  if (phone) where.phone = String(phone).trim();
+  if (tracking_code) {
+    where.tracking_code = normalizePrefixedCode(tracking_code, "ORD-");
+  }
 
   return await orderModel.findAndCountAll({
     where,
@@ -296,6 +416,93 @@ export const getOneOrderService = async ({ id, user }) => {
   if (user.role === "branch_manager" && user.branch_id !== order.branch_id) {
     throw new AppError(403, "You are not authorized to view this order!");
   }
+  return order;
+};
+
+/**
+ * Tracks an order by readable tracking_code + phone (enforced for customers).
+ * Admins/branch_managers can look up by tracking_code alone within their branch scope.
+ */
+export const trackOrderService = async ({ tracking_code, phone, user } = {}) => {
+  const code = normalizePrefixedCode(tracking_code, "ORD-");
+  const cleanPhone = phone ? String(phone).trim() : "";
+
+  if (!user) {
+    if (!code || !cleanPhone) {
+      throw new AppError(400, "يرجى إدخال كود الطلب ورقم الهاتف المسجل للتحقق");
+    }
+  } else if (!code && !cleanPhone) {
+    throw new AppError(400, "يرجى إدخال كود الطلب أو رقم الهاتف");
+  }
+
+  const where = {};
+  if (code) where.tracking_code = code;
+  if (cleanPhone) where.phone = cleanPhone;
+  if (user?.role === "branch_manager") {
+    where.branch_id = user.branch_id;
+  }
+
+  const order = await orderModel.findOne({
+    where,
+    include: [
+      { model: branchModel, as: "branch", attributes: ["id", "name", "phone"] },
+      {
+        model: deliveryZoneModel,
+        as: "deliveryZone",
+        attributes: ["id", "name", "delivery_time"],
+      },
+      {
+        model: orderDetailsModel,
+        as: "items",
+        include: [{ model: orderDetailAdditionModel, as: "additions" }],
+      },
+    ],
+    order: [["createdAt", "DESC"]],
+  });
+
+  if (!order) {
+    throw new AppError(
+      404,
+      !user
+        ? "لا يوجد طلب مطابق لهذا الكود ورقم الهاتف"
+        : "الطلب غير موجود",
+    );
+  }
+
+  return order;
+};
+
+/**
+ * Allows a verified customer (tracking_code + phone) to cancel ONLY before kitchen prep starts.
+ */
+export const cancelOrderByCustomerService = async ({
+  tracking_code,
+  phone,
+} = {}) => {
+  const code = normalizePrefixedCode(tracking_code, "ORD-");
+  const cleanPhone = phone ? String(phone).trim() : "";
+
+  if (!code || !cleanPhone) {
+    throw new AppError(400, "يرجى إدخال كود الطلب ورقم الهاتف المسجل لإلغاء الطلب");
+  }
+
+  const order = await orderModel.findOne({
+    where: { tracking_code: code, phone: cleanPhone },
+  });
+
+  if (!order) {
+    throw new AppError(404, "لا يوجد طلب مطابق لهذا الكود ورقم الهاتف");
+  }
+
+  if (order.order_status !== "received") {
+    throw new AppError(
+      400,
+      `لا يمكن إلغاء الطلب تلقائياً لأن حالته الحالية "${order.order_status}"، يمكنك التواصل مع خدمة العملاء للمساعدة`,
+    );
+  }
+
+  order.order_status = "cancelled";
+  await order.save();
   return order;
 };
 

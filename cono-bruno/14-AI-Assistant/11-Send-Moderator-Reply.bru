@@ -1,0 +1,36 @@
+meta {
+  name: Send Moderator Reply
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/ai/conversations/{{conversationId}}/reply
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "content": "أهلاً بحضرتك، معاكم فريق خدمة العملاء ويسعدنا نساعدك حالاً.",
+    "pause_ai": false
+  }
+}
+
+assert {
+  res.status: eq 201
+  res.body.data.message.role: eq "moderator"
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Sends a human moderator message into the conversation (and dispatches it to WhatsApp/Messenger/Instagram if the conversation channel is non-web). Set `pause_ai: true` (default) in production UI when taking over from the bot.
+}

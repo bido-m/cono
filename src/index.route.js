@@ -10,7 +10,9 @@ import sizeRouter from "./Modules/size/size.routes.js";
 import productSizeRouter from "./Modules/productSize/productSize.routes.js";
 import productAdditionRouter from "./Modules/productAddition/productAddition.routes.js";
 import orderRouter from "./Modules/order/order.routes.js";
-
+import aiRouter from "./Modules/ai/ai.routes.js";
+import channelRouter from "./Modules/channels/channel.routes.js";
+import metaWebhookRouter from "./Modules/channels/meta.webhook.routes.js";
 export {
   authRouter,
   branchRouter,
@@ -24,4 +26,7 @@ export {
   productSizeRouter,
   productAdditionRouter,
   orderRouter,
+  aiRouter,
+  channelRouter,
+  metaWebhookRouter,
 };

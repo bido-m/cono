@@ -11,6 +11,12 @@ export const sequelize = new Sequelize(process.env.DATABASE_URL, {
       rejectUnauthorized: true,
     },
   },
+  pool: {
+    max: 5,
+    min: 0,
+    idle: 10000,
+    acquire: 15000,
+  },
   logging: false,
 });
 

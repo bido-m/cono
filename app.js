@@ -14,7 +14,13 @@ config();
 const app = express();
 setupRelation();
 await DBconn();
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    },
+  }),
+);
 
 app.use("/auth", allRouter.authRouter);
 app.use("/branch", allRouter.branchRouter);
@@ -28,6 +34,9 @@ app.use("/size", allRouter.sizeRouter);
 app.use("/product-size", allRouter.productSizeRouter);
 app.use("/product-addition", allRouter.productAdditionRouter);
 app.use("/order", allRouter.orderRouter);
+app.use("/ai", allRouter.aiRouter);
+app.use("/channels", allRouter.channelRouter);
+app.use("/webhooks", allRouter.metaWebhookRouter);
 app.get(
   "/menu",
   apiAuth,

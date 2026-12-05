@@ -1,0 +1,37 @@
+meta {
+  name: Get Conversation Messages
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/ai/conversations/{{conversationId}}/messages
+  body: none
+  auth: basic
+}
+
+params:query {
+  ~after: 2026-12-01T00:00:00.000Z
+  ~page: 1
+  ~limit: 50
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.conversation.id: isString
+  res.body.data.messages.rows: isArray
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Fetches conversation details and message history (`role`, `message_type`, `content`, `media_url`, `attachments`, `delivery_status`, `delivery_error`, `latency_ms`).
+  Run `Customer Chat (Text)` or `Get Unified Inbox Conversations` first to populate `conversationId`.
+}

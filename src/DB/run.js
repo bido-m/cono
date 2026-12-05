@@ -11,6 +11,11 @@ import { discountModel } from "./Models/discount.model.js";
 import { orderModel } from "./Models/order.model.js";
 import { orderDetailsModel } from "./Models/orderDetails.model.js";
 import { orderDetailAdditionModel } from "./Models/orderDetailAddition.model.js";
+import { complaintModel } from "./Models/complaint.model.js";
+import { aiConfigModel } from "./Models/aiConfig.model.js";
+import { conversationModel } from "./Models/conversation.model.js";
+import { messageModel } from "./Models/message.model.js";
+import { channelConnectionModel } from "./Models/channelConnection.model.js";
 
 export const setupRelation = () => {
 
@@ -96,5 +101,20 @@ discountModel.hasMany(orderDetailsModel, { foreignKey: "discount_id", as: "order
 
 orderDetailsModel.hasMany(orderDetailAdditionModel, { foreignKey: "order_detail_id", as: "additions" });
 orderDetailAdditionModel.belongsTo(orderDetailsModel, { foreignKey: "order_detail_id", as: "orderDetail" });
+
+branchModel.hasMany(complaintModel, { foreignKey: "branch_id", as: "complaints" });
+complaintModel.belongsTo(branchModel, { foreignKey: "branch_id", as: "branch" });
+
+orderModel.hasMany(complaintModel, { foreignKey: "order_id", as: "complaints" });
+complaintModel.belongsTo(orderModel, { foreignKey: "order_id", as: "order" });
+
+aiConfigModel.hasMany(conversationModel, { foreignKey: "ai_config_id", as: "conversations" });
+conversationModel.belongsTo(aiConfigModel, { foreignKey: "ai_config_id", as: "aiConfig" });
+
+conversationModel.hasMany(messageModel, { foreignKey: "conversation_id", as: "messages" });
+messageModel.belongsTo(conversationModel, { foreignKey: "conversation_id", as: "conversation" });
+
+aiConfigModel.hasMany(channelConnectionModel, { foreignKey: "ai_config_id", as: "channelConnections" });
+channelConnectionModel.belongsTo(aiConfigModel, { foreignKey: "ai_config_id", as: "aiConfig" });
 }
 

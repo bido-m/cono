@@ -1,0 +1,47 @@
+meta {
+  name: Toggle Channel Connection
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/channels/{{channelConnectionId}}/toggle
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "is_active": false
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.is_active === false) {
+    const axios = require("axios");
+    const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+    await axios.patch(
+      bru.getEnvVar("baseUrl") + "/channels/" + bru.getEnvVar("channelConnectionId") + "/toggle",
+      { is_active: true },
+      { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+    );
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.is_active: isBoolean
+}
+
+docs {
+  Admin only + Basic Auth. Enables or disables an external channel connection and restores `is_active: true` in post-response. Run `Upsert Channel Connection` first.
+}

@@ -1,0 +1,44 @@
+meta {
+  name: Get Unified Inbox Conversations
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{baseUrl}}/ai/conversations
+  body: none
+  auth: basic
+}
+
+params:query {
+  ~channel: whatsapp
+  ~status: escalated
+  ~is_ai_active: true
+  ~updated_after: 2026-12-01T00:00:00.000Z
+  ~page: 1
+  ~limit: 20
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.rows?.length > 0) {
+    bru.setEnvVar("conversationId", String(res.body.data.rows[0].id));
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.rows: isArray
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Returns Unified Inbox conversations across Web, WhatsApp, Messenger, and Instagram in a single query (`last_message_preview`, `last_message_role`, `unread_count`, `window_24h_open`, `is_ai_active`, `status`).
+}

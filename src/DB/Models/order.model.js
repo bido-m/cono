@@ -9,6 +9,22 @@ export const orderModel = sequelize.define(
       defaultValue: DataTypes.UUIDV4,
       primaryKey: true,
     },
+    tracking_code: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      unique: true,
+    },
+    source: {
+      type: DataTypes.ENUM(
+        "web",
+        "whatsapp",
+        "messenger",
+        "instagram",
+        "in_branch",
+      ),
+      defaultValue: "web",
+      allowNull: false,
+    },
     branch_id: {
       type: DataTypes.UUID,
       allowNull: false,

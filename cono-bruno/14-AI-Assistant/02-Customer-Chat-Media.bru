@@ -1,0 +1,45 @@
+meta {
+  name: Customer Chat (Voice or Image)
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/ai/chat
+  body: multipartForm
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:multipart-form {
+  message: شوف الصورة أو الفويس ده
+  session_id: {{aiSessionId}}
+  channel: web
+  business_slug: {{aiConfigSlug}}
+  ~media: @file()
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data) {
+    if (res.body.data.interaction_id) {
+      bru.setEnvVar("aiPreviousInteractionId", String(res.body.data.interaction_id));
+    }
+    if (res.body.data.conversation_id) {
+      bru.setEnvVar("conversationId", String(res.body.data.conversation_id));
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.reply: isString
+}
+
+docs {
+  Public + Basic Auth. Supports voice notes (`audio/ogg`, `audio/mp3`, `audio/m4a`, `audio/wav`, `audio/webm`) and images (`image/jpeg`, `image/png`, `image/webp`) up to 10 MB under field `media`.
+  Enable `~media` in Bruno UI and pick an audio or image file (`message` becomes optional when a file is attached).
+}

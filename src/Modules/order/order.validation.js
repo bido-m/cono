@@ -27,10 +27,19 @@ const orderItemSchema = Joi.object({
   additions: Joi.array().items(additionItemSchema).default([]),
 });
 
+export const ORDER_SOURCES = [
+  "web",
+  "whatsapp",
+  "messenger",
+  "instagram",
+  "in_branch",
+];
+
 export const createOrderSchema = {
   body: Joi.object({
     branch_id: uuidField("Branch ID", { required: true }),
     order_type: Joi.string().valid("delivery", "pickup").required(),
+    source: Joi.string().valid(...ORDER_SOURCES).default("web"),
     full_name: Joi.string().trim().min(2).max(150).required(),
     phone: Joi.string()
       .trim()
@@ -82,6 +91,7 @@ export const getOrdersQuerySchema = {
       .valid(...ORDER_STATUSES)
       .optional(),
     order_type: Joi.string().valid("delivery", "pickup").optional(),
+    source: Joi.string().valid(...ORDER_SOURCES).optional(),
     branch_id: Joi.string().trim().uuid().optional(),
     page: Joi.number().integer().min(1).optional(),
     limit: Joi.number().integer().min(1).max(100).optional(),

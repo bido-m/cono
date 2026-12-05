@@ -1,0 +1,41 @@
+meta {
+  name: Admin Moderator Chat
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/ai/admin/chat
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "message": "هاتلي ملخص آخر الطلبات والشكاوى المفتوحة حالياً",
+    "channel": "web",
+    "business_config": {
+      "business_name": "{{aiBusinessName}}",
+      "business_type": "{{aiBusinessType}}"
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.reply: isString
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Opens the AI in `admin` moderator mode with access to `admin_get_orders`, `admin_update_order_status`, `admin_get_complaints`, and `admin_update_complaint`.
+  Also supports `business_config` overrides (admin mode only) to test other domains such as `clinic` or `hospital`.
+}

@@ -1,0 +1,52 @@
+meta {
+  name: Update AI Business Config
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/ai/config
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "slug": "{{aiConfigSlug}}",
+    "business_name": "{{aiBusinessName}}",
+    "business_type": "{{aiBusinessType}}",
+    "timezone": "Africa/Cairo",
+    "is_ai_enabled": true,
+    "enabled_channels": {
+      "web": true,
+      "whatsapp": true,
+      "messenger": true,
+      "instagram": true
+    },
+    "tone": "ودود ومحترف ومباشر، يرد بنفس لغة العميل.",
+    "rules": [
+      "لا تذكر أي UUID للعميل، اعرض الأسماء والأسعار وأكواد المتابعة فقط.",
+      "احسب السعر بأداة preview_order واعرض الملخص للتأكيد قبل create_order.",
+      "في التتبع أو الإلغاء للعميل اطلب كود المتابعة ورقم الهاتف معاً."
+    ],
+    "menu_media": []
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.business_name: isString
+}
+
+docs {
+  Admin only + Basic Auth. Creates or updates dynamic business rules, `menu_media` (`[{ type: "document" | "image", url, title }]`), model override, or channel toggles in `ai_configs`.
+}

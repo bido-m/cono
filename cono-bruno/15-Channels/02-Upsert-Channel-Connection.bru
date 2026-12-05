@@ -1,0 +1,46 @@
+meta {
+  name: Upsert Channel Connection
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{baseUrl}}/channels
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "channel": "{{metaChannel}}",
+    "external_account_id": "{{metaAccountId}}",
+    "display_name": "WhatsApp Main Test",
+    "access_token": "REPLACE_WITH_REAL_META_PERMANENT_TOKEN",
+    "verify_token": "{{channelVerifyToken}}",
+    "is_active": true
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.id) {
+    bru.setEnvVar("channelConnectionId", String(res.body.data.id));
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.has_token: eq true
+}
+
+docs {
+  Admin only + Basic Auth. Plug & play registration for WhatsApp (`phone_number_id`), Messenger (`page_id`), or Instagram (`ig_account_id`). Tokens are AES-256-GCM encrypted at rest.
+}

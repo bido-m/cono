@@ -1,0 +1,29 @@
+meta {
+  name: Mark Conversation Read
+  type: http
+  seq: 9
+}
+
+patch {
+  url: {{baseUrl}}/ai/conversations/{{conversationId}}/read
+  body: none
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.unread_count: eq 0
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Resets `unread_count` to `0` when opening a conversation in the Unified Inbox UI.
+}

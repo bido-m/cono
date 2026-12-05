@@ -1,0 +1,47 @@
+meta {
+  name: Toggle Conversation AI (Handover)
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/ai/conversations/{{conversationId}}/toggle
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "is_ai_active": false
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data?.is_ai_active === false) {
+    const axios = require("axios");
+    const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+    await axios.patch(
+      bru.getEnvVar("baseUrl") + "/ai/conversations/" + bru.getEnvVar("conversationId") + "/toggle",
+      { is_ai_active: true, status: "open" },
+      { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+    );
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.is_ai_active: isBoolean
+}
+
+docs {
+  Admin or Branch Manager + Basic Auth. Pauses or resumes the AI bot for a single conversation (Human Takeover). Restores `is_ai_active: true` in post-response so chat testing continues uninterrupted.
+}

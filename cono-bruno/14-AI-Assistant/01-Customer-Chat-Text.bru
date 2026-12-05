@@ -1,0 +1,49 @@
+meta {
+  name: Customer Chat (Text)
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/ai/chat
+  body: json
+  auth: basic
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "message": "أهلاً، إيه الفروع المتاحة وإيه الأصناف اللي عندكم؟",
+    "session_id": "{{aiSessionId}}",
+    "customer_name": "Ahmed Test",
+    "channel": "web",
+    "business_slug": "{{aiConfigSlug}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body?.data) {
+    if (res.body.data.interaction_id) {
+      bru.setEnvVar("aiPreviousInteractionId", String(res.body.data.interaction_id));
+    }
+    if (res.body.data.conversation_id) {
+      bru.setEnvVar("conversationId", String(res.body.data.conversation_id));
+    }
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.reply: isString
+}
+
+docs {
+  Public + Basic Auth. Sends a customer chat message to the AI assistant.
+  - Passing `session_id` saves conversation history & auto-resumes `last_interaction_id` in PostgreSQL.
+  - Omit `session_id` and pass `previous_interaction_id` instead for stateless testing.
+  - Returns `{ reply, attachments, handoff, interaction_id, conversation_id, latency_ms }`.
+}

@@ -1,0 +1,55 @@
+meta {
+  name: Toggle AI Global or Channel Trigger
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/ai/toggle
+  body: json
+  auth: basic
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+body:json {
+  {
+    "slug": "{{aiConfigSlug}}",
+    "is_ai_enabled": false,
+    "channel": "whatsapp",
+    "enabled": false
+  }
+}
+
+script:post-response {
+  if (res.status === 200) {
+    const axios = require("axios");
+    const basicHeader = "Basic " + btoa(bru.getEnvVar("apiUsername") + ":" + bru.getEnvVar("apiPassword"));
+    await axios.patch(
+      bru.getEnvVar("baseUrl") + "/ai/toggle",
+      {
+        slug: bru.getEnvVar("aiConfigSlug") || "default",
+        is_ai_enabled: true,
+        channel: "whatsapp",
+        enabled: true
+      },
+      { headers: { Authorization: basicHeader, x: bru.getEnvVar("adminToken") } }
+    );
+  }
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.is_ai_enabled: isBoolean
+}
+
+docs {
+  Admin only + Basic Auth. Instant kill switch globally (`is_ai_enabled`) and/or per channel (`channel` + `enabled`). Automatically restores `true` in post-response so downstream chat tests continue working.
+}

@@ -1,0 +1,33 @@
+meta {
+  name: Get AI Business Config
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/ai/config?slug={{aiConfigSlug}}
+  body: none
+  auth: basic
+}
+
+params:query {
+  slug: {{aiConfigSlug}}
+}
+
+headers {
+  x: {{adminToken}}
+}
+
+auth:basic {
+  username: {{apiUsername}}
+  password: {{apiPassword}}
+}
+
+assert {
+  res.status: eq 200
+  res.body.data.business_name: isString
+}
+
+docs {
+  Admin only + Basic Auth. Reads active dynamic AI rules, triggers, model settings, and `menu_media` for the given `slug` (defaults to `"default"`).
+}
