@@ -10,7 +10,8 @@ const GEMINI_REQUEST_TIMEOUT_MS = 15_000;
 const normalizeMediaMimeType = (mimetype = "") => {
   const lower = String(mimetype).toLowerCase().trim();
   if (lower === "image/jpg") return "image/jpeg";
-  if (lower === "audio/mp4") return "audio/m4a";
+  if (lower === "audio/mp4" || lower === "audio/x-m4a") return "audio/m4a";
+  if (lower === "audio/x-wav") return "audio/wav";
   return lower;
 };
 
@@ -33,7 +34,8 @@ const buildUserInput = ({ message, media }) => {
         text ||
         "استمع للرسالة الصوتية من العميل ونفذ طلبه أو أجب عليه بنفس لغته.",
     });
-    return contents;
+    // Gemini Interactions v1 requires multimodal content arrays inside a user_input step
+    return [{ type: "user_input", content: contents }];
   }
 
   if (mime_type.startsWith("image/") && base64) {
@@ -44,7 +46,7 @@ const buildUserInput = ({ message, media }) => {
         text ||
         "افحص هذه الصورة في سياق طلب أو استفسار العميل وأجب عليه بدقة.",
     });
-    return contents;
+    return [{ type: "user_input", content: contents }];
   }
 
   throw new AppError(400, "صيغة الميديا غير مدعومة");
