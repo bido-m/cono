@@ -15,16 +15,24 @@ const ALLOWED_AI_MEDIA_TYPES = new Set([
   "image/jpg",
   "image/png",
   "image/webp",
+  "image/gif",
+  "image/bmp",
+  "image/heic",
+  "image/heif",
   "audio/ogg",
   "audio/mpeg",
   "audio/mp3",
   "audio/mp4",
   "audio/m4a",
+  "audio/x-m4a",
   "audio/wav",
+  "audio/x-wav",
+  "audio/wave",
   "audio/webm",
   "audio/aac",
   "audio/flac",
   "audio/opus",
+  "audio/amr",
 ]);
 
 const MAX_AI_MEDIA_BYTES = 10 * 1024 * 1024; // 10 MB
@@ -56,13 +64,17 @@ export const uploadAiMedia = () => {
   const storage = multer.memoryStorage();
 
   const fileFilter = (_req, file, cb) => {
-    if (ALLOWED_AI_MEDIA_TYPES.has(file.mimetype)) {
+    const cleanMime = String(file.mimetype || "")
+      .split(";")[0]
+      .trim()
+      .toLowerCase();
+    if (ALLOWED_AI_MEDIA_TYPES.has(cleanMime)) {
       return cb(null, true);
     }
     return cb(
       new AppError(
         400,
-        "صيغة الملف غير مدعومة. الصيغ المتاحة للصور: JPEG/PNG/WEBP وللصوت: OGG/MP3/M4A/WAV/WEBM/AAC",
+        "صيغة الملف غير مدعومة. الصيغ المتاحة للصور: JPEG/PNG/WEBP/GIF/BMP/HEIC وللصوت: OGG/MP4/M4A/MP3/WAV/WEBM/AAC/AMR",
       ),
       false,
     );

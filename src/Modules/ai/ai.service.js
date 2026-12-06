@@ -9,12 +9,24 @@ const GEMINI_REQUEST_TIMEOUT_MS = 25_000;
 const MIN_TOOL_MAX_TOKENS = 2048;
 const RETRY_MAX_TOKENS = 4096;
 
+const MIME_ALIASES = {
+  "image/jpg": "image/jpeg",
+  "image/pjpeg": "image/jpeg",
+  "image/x-png": "image/png",
+  "image/x-ms-bmp": "image/bmp",
+  "audio/x-m4a": "audio/m4a",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/vnd.wave": "audio/wav",
+  "audio/x-mpeg": "audio/mpeg",
+  "audio/x-aac": "audio/aac",
+  "audio/aacp": "audio/aac",
+  "audio/x-flac": "audio/flac",
+};
+
 const normalizeMediaMimeType = (mimetype = "") => {
-  const lower = String(mimetype).toLowerCase().trim();
-  if (lower === "image/jpg") return "image/jpeg";
-  if (lower === "audio/mp4" || lower === "audio/x-m4a") return "audio/m4a";
-  if (lower === "audio/x-wav") return "audio/wav";
-  return lower;
+  const clean = String(mimetype).split(";")[0].toLowerCase().trim();
+  return MIME_ALIASES[clean] || clean;
 };
 
 const buildUserInput = ({ message, media }) => {

@@ -17,6 +17,78 @@ const CLOUDINARY_TIMEOUT_MS = 6000;
 const cleanMimeType = (mime = "") =>
   String(mime).split(";")[0].trim().toLowerCase();
 
+/**
+ * Inspects leading binary magic bytes so mislabeled CDNs (e.g. application/octet-stream, video/mp4)
+ * still resolve to the exact audio/image MIME type accepted by Gemini.
+ */
+export const sniffMediaMimeType = (buffer, expectedKind = null) => {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 4) return null;
+
+  // Images
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47) {
+    return "image/png";
+  }
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return "image/jpeg";
+  }
+  const head4 = buffer.subarray(0, 4).toString("ascii");
+  if (head4 === "GIF8") return "image/gif";
+  if (buffer[0] === 0x42 && buffer[1] === 0x4d) return "image/bmp";
+  if (head4 === "RIFF" && buffer.length >= 12) {
+    const tag = buffer.subarray(8, 12).toString("ascii");
+    if (tag === "WEBP") return "image/webp";
+    if (tag === "WAVE") return "audio/wav";
+  }
+
+  // Audio formats
+  if (head4 === "OggS") return "audio/ogg";
+  if (head4 === "fLaC") return "audio/flac";
+  if (head4 === "#!AM") return "audio/amr";
+  if (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3) {
+    return "audio/webm";
+  }
+  if (buffer.subarray(0, 3).toString("ascii") === "ID3") return "audio/mpeg";
+  if (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0) {
+    // ADTS AAC frame headers have layer bits 00 (0xF0/0xF8/0xF1/0xF9); MP3 has layer != 00
+    return (buffer[1] & 0xf6) === 0xf0 ? "audio/aac" : "audio/mpeg";
+  }
+
+  // ISO BMFF containers (MP4 / M4A / HEIC)
+  if (buffer.length >= 12 && buffer.subarray(4, 8).toString("ascii") === "ftyp") {
+    const brand = buffer.subarray(8, 12).toString("ascii").toLowerCase();
+    if (["heic", "heix", "hevc", "mif1", "msf1"].includes(brand)) {
+      return "image/heic";
+    }
+    if (expectedKind !== "image") {
+      return brand === "m4a " ? "audio/m4a" : "audio/mp4";
+    }
+  }
+
+  return null;
+};
+
+const coalesceSameTurnMessages = (items = []) => {
+  const merged = [];
+  for (const item of items) {
+    const prev = merged[merged.length - 1];
+    const sameSender =
+      prev &&
+      prev.channel === item.channel &&
+      prev.externalAccountId === item.externalAccountId &&
+      prev.senderId === item.senderId;
+
+    if (sameSender && (!prev.mediaRef || !item.mediaRef)) {
+      prev.text = [prev.text, item.text].filter(Boolean).join("\n");
+      prev.mediaRef = item.mediaRef || prev.mediaRef;
+      prev.externalMessageId = item.externalMessageId || prev.externalMessageId;
+      prev.customerName = prev.customerName || item.customerName;
+    } else {
+      merged.push({ ...item });
+    }
+  }
+  return merged;
+};
+
 const mapMetaDeliveryStatus = (status) => {
   const allowed = new Set(["sent", "delivered", "read", "failed"]);
   return allowed.has(status) ? status : null;
@@ -52,6 +124,7 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
       if (msg.audio?.id) {
         mediaRef = {
           kind: "whatsapp_id",
+          expectedKind: "audio",
           id: msg.audio.id,
           mimetype: cleanMimeType(msg.audio.mime_type || "audio/ogg"),
         };
@@ -61,10 +134,35 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
       if (msg.image?.id) {
         mediaRef = {
           kind: "whatsapp_id",
+          expectedKind: "image",
           id: msg.image.id,
           mimetype: cleanMimeType(msg.image.mime_type || "image/jpeg"),
         };
         text = msg.image.caption || "";
+      }
+      break;
+    case "sticker":
+      if (msg.sticker?.id) {
+        mediaRef = {
+          kind: "whatsapp_id",
+          expectedKind: "image",
+          id: msg.sticker.id,
+          mimetype: cleanMimeType(msg.sticker.mime_type || "image/webp"),
+        };
+      }
+      break;
+    case "document":
+      if (msg.document?.id) {
+        const docMime = cleanMimeType(msg.document.mime_type || "");
+        if (docMime.startsWith("image/") || docMime.startsWith("audio/")) {
+          mediaRef = {
+            kind: "whatsapp_id",
+            expectedKind: docMime.startsWith("audio/") ? "audio" : "image",
+            id: msg.document.id,
+            mimetype: docMime,
+          };
+          text = msg.document.caption || "";
+        }
       }
       break;
     default:
@@ -116,15 +214,21 @@ const extractPageEvent = (event, channel, externalAccountId) => {
       const { lat, long } = att.payload.coordinates;
       text = `${text ? `${text}\n` : ""}موقع العميل: https://maps.google.com/?q=${lat},${long}`;
     } else if (
-      (att.type === "audio" || att.type === "image") &&
+      (att.type === "audio" || att.type === "image" || att.type === "file") &&
       att.payload?.url &&
       !mediaRef
     ) {
       mediaRef = {
         kind: "direct_url",
+        expectedKind: att.type === "file" ? null : att.type,
         url: att.payload.url,
         messageId: msg.mid,
-        mimetype: att.type === "audio" ? "audio/mp4" : "image/jpeg",
+        mimetype:
+          att.type === "audio"
+            ? "audio/mp4"
+            : att.type === "image"
+              ? "image/jpeg"
+              : null,
       };
     }
   }
@@ -215,7 +319,7 @@ export const normalizeMetaWebhookPayload = (body = {}) => {
     }
   }
 
-  return { messages, statuses };
+  return { messages: coalesceSameTurnMessages(messages), statuses };
 };
 
 const isFacebookGraphUrl = (rawUrl) => {
@@ -324,19 +428,28 @@ export const downloadMetaMedia = async (mediaRef, accessToken) => {
       return null;
     }
 
-    if (headerMime.startsWith("audio/") || headerMime.startsWith("image/")) {
-      resolvedMime = headerMime;
-    } else if (headerMime === "video/mp4" && resolvedMime?.startsWith("audio/")) {
-      resolvedMime = "audio/mp4";
-    }
-
     const arrayBuf = await fileRes.arrayBuffer();
     if (!arrayBuf.byteLength) return null;
 
-    return {
-      buffer: Buffer.from(arrayBuf),
-      mimetype: resolvedMime,
-    };
+    const buffer = Buffer.from(arrayBuf);
+    const sniffedMime = sniffMediaMimeType(buffer, mediaRef.expectedKind);
+    if (sniffedMime) {
+      resolvedMime = sniffedMime;
+    } else if (headerMime.startsWith("audio/") || headerMime.startsWith("image/")) {
+      resolvedMime = headerMime;
+    } else if (headerMime === "video/mp4" && mediaRef.expectedKind === "audio") {
+      resolvedMime = "audio/mp4";
+    }
+
+    if (
+      !resolvedMime ||
+      (!resolvedMime.startsWith("audio/") && !resolvedMime.startsWith("image/"))
+    ) {
+      console.warn("Unsupported Meta media MIME type:", headerMime || resolvedMime);
+      return null;
+    }
+
+    return { buffer, mimetype: resolvedMime };
   } catch (error) {
     console.error("Meta media download error:", error?.message || error);
     return null;
