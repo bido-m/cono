@@ -200,6 +200,14 @@ export const normalizeMetaWebhookPayload = (body = {}) => {
           }
         }
 
+        if (event.read?.mid) {
+          statuses.push({
+            externalMessageId: event.read.mid,
+            delivery_status: "read",
+            delivery_error: null,
+          });
+        }
+
         const parsed = extractPageEvent(event, channel, externalAccountId);
         if (parsed) messages.push(parsed);
       }

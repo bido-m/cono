@@ -53,7 +53,8 @@ const sendWhatsAppTurn = async ({ conn, to, text, attachments = [] }) => {
 };
 
 const sendMetaPageTurn = async ({ conn, to, text, attachments = [] }) => {
-  const url = `https://graph.facebook.com/${config.META_GRAPH_VERSION}/me/messages`;
+  // Explicit asset ID works for both Facebook Page tokens and Instagram Unified Login system user tokens
+  const url = `https://graph.facebook.com/${config.META_GRAPH_VERSION}/${conn.external_account_id}/messages`;
   let primaryMessageId = null;
 
   for (const att of attachments) {
