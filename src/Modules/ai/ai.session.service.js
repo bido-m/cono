@@ -137,8 +137,11 @@ const runAiWithSelfHeal = async ({
       user,
     });
   } catch (err) {
-    // Self-heal once if a stored Gemini interaction_id expired/became invalid
-    if (err?.statusCode === 400 && conversation.last_interaction_id) {
+    // Self-heal once if a stored Gemini interaction_id expired/became invalid or returned empty incomplete state
+    if (
+      (err?.statusCode === 400 || err?.retryFreshSession) &&
+      conversation.last_interaction_id
+    ) {
       conversation.last_interaction_id = null;
       return await processAiChat({
         message,
@@ -366,7 +369,7 @@ export const handleAiTurn = async ({
       conversation.last_message_at = new Date();
     }
 
-    if (aiResult.ai_active && aiResult.interaction_id) {
+    if (aiResult.ai_active && aiResult.interaction_id && aiResult.reply) {
       conversation.last_interaction_id = aiResult.interaction_id;
     }
 
