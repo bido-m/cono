@@ -1,6 +1,7 @@
 import cloudinary from "../../services/media.config.js";
 import config from "../../utils/config.js";
 import { verifyMetaSignature } from "../../utils/crypto.js";
+import { enrichLocationContext } from "../../utils/location.js";
 import {
   handleAiTurn,
   updateMessageDeliveryStatus,
@@ -83,6 +84,10 @@ const coalesceSameTurnMessages = (items = []) => {
     if (sameSender && (!prev.mediaRef || !item.mediaRef)) {
       prev.text = [prev.text, item.text].filter(Boolean).join("\n");
       prev.mediaRef = item.mediaRef || prev.mediaRef;
+      prev.locationCoords = [
+        ...(prev.locationCoords || []),
+        ...(item.locationCoords || []),
+      ];
       prev.externalMessageId = item.externalMessageId || prev.externalMessageId;
       prev.customerName = prev.customerName || item.customerName;
     } else {
@@ -102,6 +107,7 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
   const customerName = contactsMap.get(senderId) || null;
   let text = "";
   let mediaRef = null;
+  const locationCoords = [];
 
   switch (msg.type) {
     case "text":
@@ -120,6 +126,13 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
       if (msg.location) {
         const { latitude, longitude, address, name } = msg.location;
         const label = [name, address].filter(Boolean).join(" - ");
+        if (latitude != null && longitude != null) {
+          locationCoords.push({
+            lat: Number(latitude),
+            lng: Number(longitude),
+            label: label || null,
+          });
+        }
         text = `موقع العميل على الخريطة: https://maps.google.com/?q=${latitude},${longitude}${label ? ` (${label})` : ""}`;
       }
       break;
@@ -172,7 +185,7 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
       return null;
   }
 
-  if (!text && !mediaRef) return null;
+  if (!text && !mediaRef && locationCoords.length === 0) return null;
   return {
     channel: "whatsapp",
     externalAccountId,
@@ -181,6 +194,7 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
     externalMessageId: msg.id,
     text,
     mediaRef,
+    locationCoords,
   };
 };
 
@@ -202,6 +216,7 @@ const extractPageEvent = (event, channel, externalAccountId) => {
           externalMessageId: event.postback.mid || `pb_${senderId}_${event.timestamp}`,
           text,
           mediaRef: null,
+          locationCoords: [],
         }
       : null;
   }
@@ -211,11 +226,45 @@ const extractPageEvent = (event, channel, externalAccountId) => {
 
   let text = msg.text || "";
   let mediaRef = null;
+  const locationCoords = [];
+  let hasUnsupportedPin = false;
 
   for (const att of msg.attachments || []) {
-    if (att.type === "location" && att.payload?.coordinates) {
-      const { lat, long } = att.payload.coordinates;
-      text = `${text ? `${text}\n` : ""}موقع العميل: https://maps.google.com/?q=${lat},${long}`;
+    if (att.type === "location") {
+      const lat = att.payload?.coordinates?.lat ?? att.payload?.lat;
+      const lng =
+        att.payload?.coordinates?.long ??
+        att.payload?.coordinates?.lng ??
+        att.payload?.long ??
+        att.payload?.lng;
+      const label = [att.title || att.payload?.title, att.payload?.address]
+        .filter(Boolean)
+        .join(" - ");
+      if (lat != null && lng != null) {
+        locationCoords.push({ lat: Number(lat), lng: Number(lng), label: label || null });
+        text = `${text ? `${text}\n` : ""}موقع العميل: https://maps.google.com/?q=${lat},${lng}${label ? ` (${label})` : ""}`;
+      } else if (att.payload?.url || label) {
+        text = `${text ? `${text}\n` : ""}موقع العميل: ${[label, att.payload?.url].filter(Boolean).join(" - ")}`;
+      }
+    } else if (att.type === "share" || att.type === "template" || att.type === "xma") {
+      const shareText = [att.title || att.payload?.title, att.payload?.url]
+        .filter(Boolean)
+        .join(" - ");
+      if (shareText) {
+        text = `${text ? `${text}\n` : ""}${shareText}`;
+      } else {
+        hasUnsupportedPin = true;
+      }
+    } else if (att.type === "fallback") {
+      const fbTitle = att.title || att.payload?.title;
+      const cleanTitle =
+        fbTitle && !/attachment unavailable/i.test(fbTitle) ? fbTitle : null;
+      const fbParts = [cleanTitle, att.payload?.url].filter(Boolean).join(" - ");
+      if (fbParts) {
+        text = `${text ? `${text}\n` : ""}${fbParts}`;
+      } else {
+        hasUnsupportedPin = true;
+      }
     } else if (
       (att.type === "audio" || att.type === "image" || att.type === "file") &&
       att.payload?.url &&
@@ -236,7 +285,12 @@ const extractPageEvent = (event, channel, externalAccountId) => {
     }
   }
 
-  if (!text && !mediaRef) return null;
+  // Instagram DM strips coordinates on native pinned location shares (is_unsupported / empty fallback)
+  if (!text && !mediaRef && locationCoords.length === 0 && (msg.is_unsupported || hasUnsupportedPin)) {
+    text = "[أرسل العميل موقعاً مثبتاً أو مرفقاً لم تشارك المنصة إحداثياته]";
+  }
+
+  if (!text && !mediaRef && locationCoords.length === 0) return null;
   return {
     channel,
     externalAccountId,
@@ -245,6 +299,7 @@ const extractPageEvent = (event, channel, externalAccountId) => {
     externalMessageId: msg.mid,
     text,
     mediaRef,
+    locationCoords,
   };
 };
 
@@ -524,8 +579,13 @@ const processIncomingMessage = async (item) => {
     }
   }
 
+  const enrichedText = await enrichLocationContext({
+    text: item.text,
+    coordsList: item.locationCoords,
+  });
+
   const turn = await handleAiTurn({
-    message: item.text,
+    message: enrichedText,
     media,
     mediaUploadPromise,
     sessionId: item.senderId,
