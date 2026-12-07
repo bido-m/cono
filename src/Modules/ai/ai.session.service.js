@@ -4,6 +4,7 @@ import { conversationModel } from "../../DB/Models/conversation.model.js";
 import { messageModel } from "../../DB/Models/message.model.js";
 import { AppError } from "../../utils/AppError.js";
 import { parsePagination } from "../../utils/branchAccess.js";
+import { enrichLocationContext, hasLocationSignal } from "../../utils/location.js";
 import { emitInboxEvent } from "../../utils/realtime.js";
 import { delCacheByPrefix, withCache } from "../../utils/ttlCache.js";
 import { dispatchOutboundMessage } from "../channels/channel.dispatcher.js";
@@ -170,6 +171,7 @@ export const handleAiTurn = async ({
   mediaUploadPromise = null,
   sessionId = null,
   externalMessageId = null,
+  replyToExternalMessageId = null,
   customerName = null,
   previousInteractionId = null,
   businessSlug = "default",
@@ -207,6 +209,14 @@ export const handleAiTurn = async ({
   const globalOrChannelOff =
     effectiveConfig.is_ai_enabled === false || !isChannelEnabled;
 
+  let effectiveMessage = message;
+  const alreadyEnriched =
+    String(effectiveMessage || "").includes("العنوان التقريبي من الخريطة:") ||
+    String(effectiveMessage || "").includes("اسم المكان من الخريطة:");
+  if (!alreadyEnriched && hasLocationSignal(effectiveMessage)) {
+    effectiveMessage = await enrichLocationContext({ text: effectiveMessage });
+  }
+
   // Stateless quick mode (when no sessionId supplied)
   if (!sessionId) {
     if (globalOrChannelOff) {
@@ -226,7 +236,7 @@ export const handleAiTurn = async ({
     }
 
     return await processAiChat({
-      message,
+      message: effectiveMessage,
       media,
       previousInteractionId,
       businessConfig: effectiveConfig,
@@ -234,6 +244,22 @@ export const handleAiTurn = async ({
       channel,
       user,
     });
+  }
+
+  let aiPromptMessage = effectiveMessage;
+  if (replyToExternalMessageId) {
+    try {
+      const parentMsg = await messageModel.findOne({
+        where: { external_message_id: String(replyToExternalMessageId) },
+        attributes: ["role", "content"],
+      });
+      if (parentMsg?.content) {
+        const snippet = String(parentMsg.content).replace(/\s+/g, " ").trim().slice(0, 220);
+        aiPromptMessage = `[رداً على رسالة سابقة (${parentMsg.role}): "${snippet}"]\n${effectiveMessage || ""}`;
+      }
+    } catch {
+      // Ignore reply lookup failures so incoming customer turn still proceeds
+    }
   }
 
   const lockKey = `${channel}:${String(sessionId).trim()}:${mode}`;
@@ -252,14 +278,14 @@ export const handleAiTurn = async ({
     }
 
     const messageType = detectMessageType(media);
-    const previewText = toPreview(message, `[${messageType}]`);
+    const previewText = toPreview(effectiveMessage, `[${messageType}]`);
     const now = new Date();
 
     const userMsg = await messageModel.create({
       conversation_id: conversation.id,
       role: "user",
       message_type: messageType,
-      content: message?.trim() || (media ? `[${messageType} attachment]` : null),
+      content: effectiveMessage?.trim() || (media ? `[${messageType} attachment]` : null),
       media_url: mediaUrl || null,
       external_message_id: externalMessageId || null,
     });
@@ -322,7 +348,7 @@ export const handleAiTurn = async ({
       aiResult = await runAiWithSelfHeal({
         conversation,
         previousInteractionId,
-        message,
+        message: aiPromptMessage,
         media,
         effectiveConfig,
         mode,

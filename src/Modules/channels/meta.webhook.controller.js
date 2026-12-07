@@ -1,7 +1,10 @@
 import cloudinary from "../../services/media.config.js";
 import config from "../../utils/config.js";
 import { verifyMetaSignature } from "../../utils/crypto.js";
-import { enrichLocationContext } from "../../utils/location.js";
+import {
+  enrichLocationContext,
+  unwrapMetaRedirectUrl,
+} from "../../utils/location.js";
 import {
   handleAiTurn,
   updateMessageDeliveryStatus,
@@ -89,6 +92,8 @@ const coalesceSameTurnMessages = (items = []) => {
         ...(item.locationCoords || []),
       ];
       prev.externalMessageId = item.externalMessageId || prev.externalMessageId;
+      prev.replyToExternalMessageId =
+        prev.replyToExternalMessageId || item.replyToExternalMessageId || null;
       prev.customerName = prev.customerName || item.customerName;
     } else {
       merged.push({ ...item });
@@ -192,6 +197,7 @@ const extractWhatsAppMessage = (msg, externalAccountId, contactsMap) => {
     senderId,
     customerName,
     externalMessageId: msg.id,
+    replyToExternalMessageId: msg.context?.id || null,
     text,
     mediaRef,
     locationCoords,
@@ -230,6 +236,7 @@ const extractPageEvent = (event, channel, externalAccountId) => {
   let hasUnsupportedPin = false;
 
   for (const att of msg.attachments || []) {
+    const rawAttUrl = att.payload?.url ? unwrapMetaRedirectUrl(att.payload.url) : null;
     if (att.type === "location") {
       const lat = att.payload?.coordinates?.lat ?? att.payload?.lat;
       const lng =
@@ -237,17 +244,32 @@ const extractPageEvent = (event, channel, externalAccountId) => {
         att.payload?.coordinates?.lng ??
         att.payload?.long ??
         att.payload?.lng;
-      const label = [att.title || att.payload?.title, att.payload?.address]
+      const rawLabel = [att.title || att.payload?.title, att.payload?.address]
         .filter(Boolean)
         .join(" - ");
+      const meaningfulLabel =
+        rawLabel && !/^(?:pinned\s*location|location|موقع\s*مثبت)$/i.test(rawLabel.trim())
+          ? rawLabel
+          : "";
       if (lat != null && lng != null) {
-        locationCoords.push({ lat: Number(lat), lng: Number(lng), label: label || null });
-        text = `${text ? `${text}\n` : ""}موقع العميل: https://maps.google.com/?q=${lat},${lng}${label ? ` (${label})` : ""}`;
-      } else if (att.payload?.url || label) {
-        text = `${text ? `${text}\n` : ""}موقع العميل: ${[label, att.payload?.url].filter(Boolean).join(" - ")}`;
+        locationCoords.push({
+          lat: Number(lat),
+          lng: Number(lng),
+          label: meaningfulLabel || null,
+        });
+        text = `${text ? `${text}\n` : ""}موقع العميل: https://maps.google.com/?q=${lat},${lng}${meaningfulLabel ? ` (${meaningfulLabel})` : ""}`;
+      } else if (rawAttUrl || meaningfulLabel) {
+        text = `${text ? `${text}\n` : ""}موقع العميل: ${[meaningfulLabel, rawAttUrl].filter(Boolean).join(" - ")}`;
+      } else {
+        hasUnsupportedPin = true;
       }
     } else if (att.type === "share" || att.type === "template" || att.type === "xma") {
-      const shareText = [att.title || att.payload?.title, att.payload?.url]
+      const shareTitle = att.title || att.payload?.title;
+      const cleanShareTitle =
+        shareTitle && !/^(?:pinned\s*location|location|attachment unavailable)$/i.test(shareTitle.trim())
+          ? shareTitle
+          : null;
+      const shareText = [cleanShareTitle, rawAttUrl]
         .filter(Boolean)
         .join(" - ");
       if (shareText) {
@@ -258,8 +280,10 @@ const extractPageEvent = (event, channel, externalAccountId) => {
     } else if (att.type === "fallback") {
       const fbTitle = att.title || att.payload?.title;
       const cleanTitle =
-        fbTitle && !/attachment unavailable/i.test(fbTitle) ? fbTitle : null;
-      const fbParts = [cleanTitle, att.payload?.url].filter(Boolean).join(" - ");
+        fbTitle && !/attachment unavailable|pinned\s*location|location/i.test(fbTitle)
+          ? fbTitle
+          : null;
+      const fbParts = [cleanTitle, rawAttUrl].filter(Boolean).join(" - ");
       if (fbParts) {
         text = `${text ? `${text}\n` : ""}${fbParts}`;
       } else {
@@ -282,6 +306,16 @@ const extractPageEvent = (event, channel, externalAccountId) => {
               ? "image/jpeg"
               : null,
       };
+    } else if (!["sticker", "like_heart"].includes(att.type)) {
+      const altText = [att.title || att.payload?.title, rawAttUrl]
+        .filter((v) => v && !/^(?:pinned\s*location|location)$/i.test(String(v).trim()))
+        .join(" - ");
+      if (altText) {
+        text = `${text ? `${text}\n` : ""}${altText}`;
+      } else {
+        console.warn("Unhandled page attachment:", att.type, att.payload ? Object.keys(att.payload) : []);
+        hasUnsupportedPin = true;
+      }
     }
   }
 
@@ -297,6 +331,7 @@ const extractPageEvent = (event, channel, externalAccountId) => {
     senderId,
     customerName: null,
     externalMessageId: msg.mid,
+    replyToExternalMessageId: msg.reply_to?.mid || null,
     text,
     mediaRef,
     locationCoords,
@@ -590,6 +625,7 @@ const processIncomingMessage = async (item) => {
     mediaUploadPromise,
     sessionId: item.senderId,
     externalMessageId: item.externalMessageId,
+    replyToExternalMessageId: item.replyToExternalMessageId || null,
     customerName: item.customerName,
     businessSlug: conn.aiConfig?.slug || "default",
     mode: "customer",
