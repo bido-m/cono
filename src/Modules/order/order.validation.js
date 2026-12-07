@@ -97,3 +97,28 @@ export const getOrdersQuerySchema = {
     limit: Joi.number().integer().min(1).max(100).optional(),
   }),
 };
+
+export const updateOrderAiSchema = Joi.object({
+  tracking_code: Joi.string().trim().optional(),
+  order_id: uuidField("Order ID").optional(),
+  phone: Joi.string().trim().optional(),
+  full_name: Joi.string().trim().min(2).max(150).optional(),
+  reserve_phone: Joi.string()
+    .trim()
+    .pattern(/^01[0125][0-9]{8}$/)
+    .allow("", null)
+    .optional()
+    .messages({
+      "string.pattern.base": "Invalid Egyptian reserve phone number format",
+    }),
+  branch_id: uuidField("Branch ID").optional(),
+  order_type: Joi.string().valid("delivery", "pickup").optional(),
+  delivery_zone_id: Joi.string().trim().uuid().allow("", null).optional(),
+  address_details: Joi.string().trim().min(5).max(1000).allow("", null).optional(),
+  kitchen_notes: Joi.string().trim().max(1000).allow("", null).optional(),
+  items: Joi.array().items(orderItemSchema).min(1).optional(),
+})
+  .or("full_name", "reserve_phone", "branch_id", "order_type", "delivery_zone_id", "address_details", "kitchen_notes", "items")
+  .messages({
+    "object.missing": "يرجى تحديد حقل واحد على الأقل لتعديله في الطلب",
+  });

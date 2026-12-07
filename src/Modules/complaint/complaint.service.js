@@ -11,6 +11,30 @@ import {
 const VALID_PRIORITIES = ["low", "medium", "high", "urgent"];
 const VALID_STATUSES = ["open", "in_review", "resolved", "escalated", "closed"];
 
+const resolveLinkedOrderForComplaint = async ({
+  tracking_code,
+  cleanPhone,
+  order_id,
+  branch_id,
+}) => {
+  let resolvedOrderId = order_id || null;
+  let resolvedBranchId = branch_id || null;
+
+  if (tracking_code && !resolvedOrderId) {
+    const orderCode = normalizePrefixedCode(tracking_code, "ORD-");
+    const matchedOrder = await orderModel.findOne({
+      where: { tracking_code: orderCode, phone: cleanPhone },
+      attributes: ["id", "branch_id"],
+    });
+    if (matchedOrder) {
+      resolvedOrderId = matchedOrder.id;
+      resolvedBranchId = resolvedBranchId || matchedOrder.branch_id;
+    }
+  }
+
+  return { resolvedOrderId, resolvedBranchId };
+};
+
 export const createComplaintService = async (payload = {}) => {
   const {
     customer_name,
@@ -30,20 +54,13 @@ export const createComplaintService = async (payload = {}) => {
 
   const cleanPhone = String(phone).trim();
   const safePriority = VALID_PRIORITIES.includes(priority) ? priority : "medium";
-  let resolvedOrderId = order_id || null;
-  let resolvedBranchId = branch_id || null;
-
-  if (tracking_code && !resolvedOrderId) {
-    const orderCode = normalizePrefixedCode(tracking_code, "ORD-");
-    const matchedOrder = await orderModel.findOne({
-      where: { tracking_code: orderCode, phone: cleanPhone },
-      attributes: ["id", "branch_id"],
+  const { resolvedOrderId, resolvedBranchId } =
+    await resolveLinkedOrderForComplaint({
+      tracking_code,
+      cleanPhone,
+      order_id,
+      branch_id,
     });
-    if (matchedOrder) {
-      resolvedOrderId = matchedOrder.id;
-      resolvedBranchId = resolvedBranchId || matchedOrder.branch_id;
-    }
-  }
 
   if (resolvedBranchId) {
     const existBranch = await branchModel.findByPk(resolvedBranchId, {
@@ -190,6 +207,94 @@ export const updateComplaintService = async ({
     throw new AppError(400, "لم يتم اكتشاف أي تغييرات جديدة");
   }
 
+  await complaint.save();
+  return complaint;
+};
+
+/**
+ * Allows a verified customer (ticket_code + phone) to update/append details on an open complaint.
+ */
+export const updateComplaintByCustomerService = async ({
+  ticket_code,
+  phone,
+  description,
+  category,
+  tracking_code,
+} = {}) => {
+  const code = normalizePrefixedCode(ticket_code, "CMP-");
+  const cleanPhone = phone ? String(phone).trim() : "";
+
+  if (!code || !cleanPhone) {
+    throw new AppError(400, "يرجى إدخال كود الشكوى ورقم الهاتف المسجل لتعديلها");
+  }
+
+  const complaint = await complaintModel.findOne({
+    where: { ticket_code: code, phone: cleanPhone },
+  });
+  if (!complaint) {
+    throw new AppError(404, "لا توجد شكوى مطابقة لهذا الكود ورقم الهاتف");
+  }
+  if (["resolved", "closed"].includes(complaint.status)) {
+    throw new AppError(
+      400,
+      `لا يمكن تعديل الشكوى لأن حالتها الحالية "${complaint.status}"`,
+    );
+  }
+
+  if (description !== undefined && String(description).trim()) {
+    complaint.description = String(description).trim();
+  }
+  if (category !== undefined && String(category).trim()) {
+    complaint.category = String(category).trim().slice(0, 50);
+  }
+  if (tracking_code) {
+    const { resolvedOrderId, resolvedBranchId } =
+      await resolveLinkedOrderForComplaint({
+        tracking_code,
+        cleanPhone,
+        order_id: complaint.order_id,
+        branch_id: complaint.branch_id,
+      });
+    if (resolvedOrderId) complaint.order_id = resolvedOrderId;
+    if (resolvedBranchId) complaint.branch_id = resolvedBranchId;
+  }
+
+  if (!complaint.changed()) {
+    throw new AppError(400, "لم يتم إرسال أي بيانات جديدة لتعديل الشكوى");
+  }
+
+  await complaint.save();
+  return await trackComplaintService({ ticket_code: code, phone: cleanPhone });
+};
+
+/**
+ * Allows a verified customer (ticket_code + phone) to close/cancel their own complaint.
+ */
+export const cancelComplaintByCustomerService = async ({
+  ticket_code,
+  phone,
+  reason,
+} = {}) => {
+  const code = normalizePrefixedCode(ticket_code, "CMP-");
+  const cleanPhone = phone ? String(phone).trim() : "";
+
+  if (!code || !cleanPhone) {
+    throw new AppError(400, "يرجى إدخال كود الشكوى ورقم الهاتف المسجل لإلغائها");
+  }
+
+  const complaint = await complaintModel.findOne({
+    where: { ticket_code: code, phone: cleanPhone },
+  });
+  if (!complaint) {
+    throw new AppError(404, "لا توجد شكوى مطابقة لهذا الكود ورقم الهاتف");
+  }
+  if (complaint.status === "closed") {
+    throw new AppError(400, "الشكوى مغلقة بالفعل");
+  }
+
+  complaint.status = "closed";
+  complaint.resolution_note =
+    String(reason || "").trim() || "تم إغلاق الشكوى بطلب العميل";
   await complaint.save();
   return complaint;
 };

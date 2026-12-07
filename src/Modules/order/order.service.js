@@ -294,6 +294,37 @@ export const previewOrderService = async (orderPayload) => {
   };
 };
 
+const insertOrderDetailsGraph = async (orderId, preparedItems, transaction) => {
+  for (const item of preparedItems) {
+    const orderDetail = await orderDetailsModel.create(
+      {
+        order_id: orderId,
+        product_id: item.product_id,
+        product_size_id: item.product_size_id,
+        discount_id: item.discount_id,
+        product_name: item.product_name,
+        size_name: item.size_name,
+        product_price: item.product_price,
+        quantity: item.quantity,
+        total_price: item.total_price,
+        has_discount: item.has_discount,
+      },
+      { transaction },
+    );
+
+    if (item.additions.length) {
+      const additionsToInsert = item.additions.map((add) => ({
+        order_detail_id: orderDetail.id,
+        ...add,
+      }));
+
+      await orderDetailAdditionModel.bulkCreate(additionsToInsert, {
+        transaction,
+      });
+    }
+  }
+};
+
 export const createOrderService = async (orderPayload) => {
   const {
     branch_id,
@@ -335,34 +366,7 @@ export const createOrderService = async (orderPayload) => {
       { transaction },
     );
 
-    for (const item of calc.preparedItems) {
-      const orderDetail = await orderDetailsModel.create(
-        {
-          order_id: order.id,
-          product_id: item.product_id,
-          product_size_id: item.product_size_id,
-          discount_id: item.discount_id,
-          product_name: item.product_name,
-          size_name: item.size_name,
-          product_price: item.product_price,
-          quantity: item.quantity,
-          total_price: item.total_price,
-          has_discount: item.has_discount,
-        },
-        { transaction },
-      );
-
-      if (item.additions.length) {
-        const additionsToInsert = item.additions.map((add) => ({
-          order_detail_id: orderDetail.id,
-          ...add,
-        }));
-
-        await orderDetailAdditionModel.bulkCreate(additionsToInsert, {
-          transaction,
-        });
-      }
-    }
+    await insertOrderDetailsGraph(order.id, calc.preparedItems, transaction);
 
     await transaction.commit();
     return order;
@@ -531,4 +535,181 @@ export const updateOrderStatusService = async ({ id, status, user }) => {
   order.order_status = status;
   await order.save();
   return order;
+};
+
+/**
+ * Updates an existing order in-place (preserving tracking_code) while status is still 'received'.
+ * Supports partial metadata/address edits or full item recalculation inside one DB transaction.
+ */
+export const updateOrderService = async ({
+  tracking_code,
+  order_id,
+  phone,
+  user = null,
+  full_name,
+  reserve_phone,
+  branch_id,
+  order_type,
+  delivery_zone_id,
+  address_details,
+  kitchen_notes,
+  items,
+} = {}) => {
+  const code = normalizePrefixedCode(tracking_code, "ORD-");
+  const cleanPhone = phone ? String(phone).trim() : "";
+
+  if (!user) {
+    if (!code || !cleanPhone) {
+      throw new AppError(400, "يرجى إدخال كود الطلب ورقم الهاتف المسجل لتعديل الطلب");
+    }
+  } else if (!code && !order_id) {
+    throw new AppError(400, "يرجى تحديد كود الطلب أو معرّفه");
+  }
+
+  const where = {};
+  if (order_id && user) {
+    where.id = order_id;
+  } else if (code) {
+    where.tracking_code = code;
+  }
+  if (!user) {
+    where.phone = cleanPhone;
+  }
+  if (user?.role === "branch_manager") {
+    where.branch_id = user.branch_id;
+  }
+
+  const transaction = await sequelize.transaction();
+  try {
+    const order = await orderModel.findOne({
+      where,
+      include: [{ model: orderDetailsModel, as: "items", attributes: ["id"] }],
+      transaction,
+    });
+
+    if (!order) {
+      throw new AppError(
+        404,
+        !user
+          ? "لا يوجد طلب مطابق لهذا الكود ورقم الهاتف"
+          : "الطلب غير موجود",
+      );
+    }
+
+    if (order.order_status !== "received") {
+      throw new AppError(
+        400,
+        `لا يمكن تعديل الطلب لأن حالته الحالية "${order.order_status}"، يمكنك التواصل مع خدمة العملاء للمساعدة`,
+      );
+    }
+
+    const nextBranchId = branch_id || order.branch_id;
+    const nextOrderType = order_type || order.order_type;
+    const nextDeliveryZoneId =
+      nextOrderType === "delivery"
+        ? delivery_zone_id !== undefined
+          ? delivery_zone_id || null
+          : order.delivery_zone_id
+        : null;
+    const nextAddress =
+      nextOrderType === "delivery"
+        ? address_details !== undefined
+          ? (address_details && String(address_details).trim()) || null
+          : order.address_details
+        : null;
+
+    if (branch_id && branch_id !== order.branch_id && !Array.isArray(items)) {
+      throw new AppError(
+        400,
+        "عند تغيير الفرع يجب إرسال قائمة الأصناف الخاصة بالفرع الجديد",
+      );
+    }
+
+    if (nextOrderType === "delivery") {
+      if (!nextDeliveryZoneId) {
+        throw new AppError(400, "يرجى تحديد منطقة التوصيل لطلبات الدليفري");
+      }
+      if (!nextAddress || nextAddress.length < 5) {
+        throw new AppError(400, "يرجى إدخال عنوان التوصيل بالتفصيل (5 أحرف على الأقل)");
+      }
+    }
+
+    let nextSubtotal = Number(order.subtotal);
+    let nextDiscount = Number(order.discount_amount);
+    let nextDeliveryFee = Number(order.delivery_fee);
+    let nextTotal = Number(order.total_amount);
+
+    if (Array.isArray(items)) {
+      const calc = await prepareOrderCalculation(
+        {
+          branch_id: nextBranchId,
+          order_type: nextOrderType,
+          delivery_zone_id: nextDeliveryZoneId,
+          address_details: nextAddress,
+          items,
+        },
+        transaction,
+      );
+
+      const oldDetailIds = (order.items || []).map((d) => d.id);
+      if (oldDetailIds.length > 0) {
+        await orderDetailAdditionModel.destroy({
+          where: { order_detail_id: oldDetailIds },
+          transaction,
+        });
+        await orderDetailsModel.destroy({
+          where: { id: oldDetailIds },
+          transaction,
+        });
+      }
+
+      await insertOrderDetailsGraph(order.id, calc.preparedItems, transaction);
+      nextSubtotal = calc.subtotal;
+      nextDiscount = calc.discount_amount;
+      nextDeliveryFee = calc.delivery_fee;
+      nextTotal = calc.total_amount;
+    } else if (order_type !== undefined || delivery_zone_id !== undefined) {
+      if (nextOrderType === "pickup") {
+        nextDeliveryFee = 0;
+      } else {
+        const zone = await deliveryZoneModel.findOne({
+          where: { id: nextDeliveryZoneId, branch_id: nextBranchId, is_available: true },
+          transaction,
+        });
+        if (!zone) {
+          throw new AppError(400, "منطقة التوصيل المختارة غير متاحة لهذا الفرع");
+        }
+        nextDeliveryFee = Number(zone.price);
+      }
+      nextTotal = Math.max(
+        0,
+        Number((nextSubtotal - nextDiscount + nextDeliveryFee).toFixed(2)),
+      );
+    }
+
+    order.set({
+      branch_id: nextBranchId,
+      order_type: nextOrderType,
+      delivery_zone_id: nextDeliveryZoneId,
+      address_details: nextAddress,
+      ...(full_name !== undefined && { full_name: String(full_name).trim() }),
+      ...(reserve_phone !== undefined && { reserve_phone: reserve_phone || null }),
+      ...(kitchen_notes !== undefined && { kitchen_notes: kitchen_notes || null }),
+      subtotal: nextSubtotal.toFixed(2),
+      discount_amount: nextDiscount.toFixed(2),
+      delivery_fee: nextDeliveryFee.toFixed(2),
+      total_amount: nextTotal.toFixed(2),
+    });
+
+    await order.save({ transaction });
+    await transaction.commit();
+
+    return await trackOrderService({
+      tracking_code: order.tracking_code,
+      ...(user ? { user } : { phone: order.phone }),
+    });
+  } catch (error) {
+    await transaction.rollback();
+    throw error;
+  }
 };

@@ -12,10 +12,21 @@ import {
   getAllOrdersService,
   previewOrderService,
   trackOrderService,
+  updateOrderService,
   updateOrderStatusService,
 } from "../order/order.service.js";
-import { createOrderSchema } from "../order/order.validation.js";
-import { createComplaintService, getComplaintsService, trackComplaintService, updateComplaintService } from "../complaint/complaint.service.js";
+import {
+  createOrderSchema,
+  updateOrderAiSchema,
+} from "../order/order.validation.js";
+import {
+  cancelComplaintByCustomerService,
+  createComplaintService,
+  getComplaintsService,
+  trackComplaintService,
+  updateComplaintByCustomerService,
+  updateComplaintService,
+} from "../complaint/complaint.service.js";
 import { withCache } from "../../utils/ttlCache.js";
 
 const TOOL_CACHE_TTL_MS = 45_000;
@@ -28,6 +39,45 @@ const isUuid = (val) =>
 
 const resolveSource = (channel, allowed, fallback = "web") =>
   allowed.includes(channel) ? channel : fallback;
+
+const ARABIC_DIGITS_MAP = {
+  "٠": "0",
+  "١": "1",
+  "٢": "2",
+  "٣": "3",
+  "٤": "4",
+  "٥": "5",
+  "٦": "6",
+  "٧": "7",
+  "٨": "8",
+  "٩": "9",
+  "۰": "0",
+  "۱": "1",
+  "۲": "2",
+  "۳": "3",
+  "۴": "4",
+  "۵": "5",
+  "۶": "6",
+  "۷": "7",
+  "۸": "8",
+  "۹": "9",
+};
+
+/**
+ * Normalizes voice-transcribed or formatted Egyptian phones (Arabic digits, spaces, +20 / 0020).
+ */
+export const normalizeEgyptianPhone = (raw) => {
+  if (raw == null) return raw;
+  let cleaned = String(raw)
+    .replace(/[٠-٩۰-۹]/g, (ch) => ARABIC_DIGITS_MAP[ch] || ch)
+    .replace(/[\s\-().]/g, "");
+  if (cleaned.startsWith("+20")) cleaned = `0${cleaned.slice(3)}`;
+  else if (cleaned.startsWith("0020")) cleaned = `0${cleaned.slice(4)}`;
+  else if (cleaned.startsWith("20") && cleaned.length === 12 && cleaned[2] === "1") {
+    cleaned = `0${cleaned.slice(2)}`;
+  }
+  return cleaned;
+};
 
 const formatSizes = (sizes = []) =>
   sizes
@@ -42,16 +92,20 @@ const formatOrderSummary = (order, includePrivate = false) => ({
   tracking_code: order.tracking_code,
   ...(includePrivate && {
     order_id: order.id,
-    customer_name: order.full_name,
     phone: order.phone,
-    address_details: order.address_details,
   }),
+  customer_name: order.full_name,
+  reserve_phone: order.reserve_phone || undefined,
+  address_details: order.address_details || undefined,
   order_status: order.order_status,
   order_type: order.order_type,
   source: order.source,
+  branch_id: order.branch_id,
   branch: order.branch?.name || undefined,
+  delivery_zone_id: order.delivery_zone_id || null,
   delivery_zone: order.deliveryZone?.name || undefined,
   estimated_delivery_minutes: order.deliveryZone?.delivery_time || undefined,
+  kitchen_notes: order.kitchen_notes || undefined,
   subtotal: Number(order.subtotal),
   discount_amount: Number(order.discount_amount),
   delivery_fee: Number(order.delivery_fee),
@@ -59,11 +113,15 @@ const formatOrderSummary = (order, includePrivate = false) => ({
   created_at: order.createdAt,
   ...(order.items && {
     items: order.items.map((item) => ({
+      product_id: item.product_id,
+      product_size_id: item.product_size_id,
+      discount_id: item.discount_id || null,
       product_name: item.product_name,
       size_name: item.size_name,
       quantity: item.quantity,
       total_price: Number(item.total_price),
       additions: (item.additions || []).map((a) => ({
+        addition_id: a.addition_id,
         name: a.addition_name,
         quantity: a.quantity,
         price: Number(a.price),
@@ -499,6 +557,10 @@ const restaurantTools = [
 
       const { confirmed_by_customer: _ignored, ...rawPayload } = args;
       rawPayload.source = resolveSource(context.channel, ORDER_SOURCES, "web");
+      if (rawPayload.phone) rawPayload.phone = normalizeEgyptianPhone(rawPayload.phone);
+      if (rawPayload.reserve_phone) {
+        rawPayload.reserve_phone = normalizeEgyptianPhone(rawPayload.reserve_phone);
+      }
 
       const { error, value } = createOrderSchema.body.validate(rawPayload, {
         abortEarly: false,
@@ -548,7 +610,7 @@ const restaurantTools = [
       const isAdmin = context.mode === "admin" && Boolean(context.user);
       const order = await trackOrderService({
         tracking_code,
-        phone,
+        phone: normalizeEgyptianPhone(phone),
         user: isAdmin ? context.user : null,
       });
       return formatOrderSummary(order, isAdmin);
@@ -559,9 +621,59 @@ const restaurantTools = [
     modes: ["customer", "admin"],
     declaration: {
       type: "function",
+      name: "update_order",
+      description:
+        "Modify an existing order IN PLACE (address, delivery_zone_id, order_type, full_name, reserve_phone, kitchen_notes, or full items list) while its status is still 'received', preserving the same tracking_code. NEVER cancel+create a new order when editing is requested. For partial address/note edits omit items; when adding/removing/changing items call track_order first and pass the updated complete items array.",
+      parameters: {
+        type: "object",
+        properties: {
+          tracking_code: { type: "string", description: "Order tracking code (e.g. ORD-1001)." },
+          order_id: { type: "string", description: "Admin only: Order UUID if tracking_code omitted." },
+          phone: { type: "string", description: "Required for customers: registered phone number." },
+          full_name: { type: "string" },
+          reserve_phone: { type: "string" },
+          branch_id: { type: "string", description: "Only if changing branch (requires new items)." },
+          order_type: { type: "string", enum: ["delivery", "pickup"] },
+          delivery_zone_id: { type: "string" },
+          address_details: { type: "string" },
+          kitchen_notes: { type: "string" },
+          items: orderItemsParameterSchema,
+        },
+      },
+    },
+    execute: async (args = {}, context = {}) => {
+      const isAdmin = context.mode === "admin" && Boolean(context.user);
+      const normalizedArgs = {
+        ...args,
+        ...(args.phone !== undefined && { phone: normalizeEgyptianPhone(args.phone) }),
+        ...(args.reserve_phone && {
+          reserve_phone: normalizeEgyptianPhone(args.reserve_phone),
+        }),
+      };
+
+      const { error, value } = updateOrderAiSchema.validate(normalizedArgs, {
+        abortEarly: false,
+        convert: true,
+      });
+      if (error) {
+        return { error: error.details.map((d) => d.message).join(" | ") };
+      }
+
+      const updated = await updateOrderService({
+        ...value,
+        user: isAdmin ? context.user : null,
+      });
+      return formatOrderSummary(updated, isAdmin);
+    },
+  },
+
+  {
+    modes: ["customer", "admin"],
+    declaration: {
+      type: "function",
       name: "cancel_order",
       description:
-        "Cancel a customer order ONLY while its status is still 'received' (before kitchen prep). Requires both tracking_code and registered phone.",
+        "Cancel a customer order ONLY when the customer wants to cancel it completely (not edit it), and only while status is 'received'. Requires both tracking_code and registered phone.",
       parameters: {
         type: "object",
         properties: {
@@ -572,7 +684,10 @@ const restaurantTools = [
       },
     },
     execute: async ({ tracking_code, phone } = {}) => {
-      const order = await cancelOrderByCustomerService({ tracking_code, phone });
+      const order = await cancelOrderByCustomerService({
+        tracking_code,
+        phone: normalizeEgyptianPhone(phone),
+      });
       return {
         tracking_code: order.tracking_code,
         order_status: order.order_status,
@@ -622,6 +737,7 @@ const restaurantTools = [
       }
       const complaint = await createComplaintService({
         ...args,
+        phone: normalizeEgyptianPhone(args.phone),
         source: resolveSource(context.channel, COMPLAINT_SOURCES, "web"),
       });
       return {
@@ -655,10 +771,76 @@ const restaurantTools = [
       const isAdmin = context.mode === "admin" && Boolean(context.user);
       const complaint = await trackComplaintService({
         ticket_code,
-        phone,
+        phone: normalizeEgyptianPhone(phone),
         user: isAdmin ? context.user : null,
       });
       return formatComplaintSummary(complaint, isAdmin);
+    },
+  },
+
+  {
+    modes: ["customer"],
+    declaration: {
+      type: "function",
+      name: "update_complaint",
+      description:
+        "Update or add extra details to an active customer complaint before it is resolved/closed. If appending new details to an existing complaint, call track_complaint first and pass the combined complaint text in the customer's language. Requires ticket_code and registered phone.",
+      parameters: {
+        type: "object",
+        properties: {
+          ticket_code: { type: "string", description: "Complaint ticket code (e.g. CMP-1001)." },
+          phone: { type: "string", description: "Registered customer phone." },
+          description: {
+            type: "string",
+            description:
+              "Actual complaint text in the customer's language (old + new details). Never use placeholder text.",
+          },
+          category: { type: "string", description: "Optional updated category slug." },
+          tracking_code: { type: "string", description: "Optional order code (ORD-...) to link." },
+        },
+        required: ["ticket_code", "phone"],
+      },
+    },
+    execute: async ({ ticket_code, phone, description, category, tracking_code } = {}) => {
+      const updated = await updateComplaintByCustomerService({
+        ticket_code,
+        phone: normalizeEgyptianPhone(phone),
+        description,
+        category,
+        tracking_code,
+      });
+      return formatComplaintSummary(updated, false);
+    },
+  },
+
+  {
+    modes: ["customer"],
+    declaration: {
+      type: "function",
+      name: "cancel_complaint",
+      description:
+        "Close/cancel a customer complaint when the customer asks to withdraw or cancel it. Requires ticket_code and registered phone.",
+      parameters: {
+        type: "object",
+        properties: {
+          ticket_code: { type: "string", description: "Complaint ticket code (e.g. CMP-1001)." },
+          phone: { type: "string", description: "Registered customer phone." },
+          reason: { type: "string", description: "Optional cancellation reason." },
+        },
+        required: ["ticket_code", "phone"],
+      },
+    },
+    execute: async ({ ticket_code, phone, reason } = {}) => {
+      const closed = await cancelComplaintByCustomerService({
+        ticket_code,
+        phone: normalizeEgyptianPhone(phone),
+        reason,
+      });
+      return {
+        ticket_code: closed.ticket_code,
+        status: closed.status,
+        resolution_note: closed.resolution_note,
+      };
     },
   },
 
@@ -715,9 +897,15 @@ const restaurantTools = [
     execute: async (args = {}, context = {}) => {
       if (!context.user) return { error: "Authenticated staff user required" };
       const limit = Math.min(Math.max(Number(args.limit) || 20, 1), 50);
+      const query = {
+        ...args,
+        ...(args.phone && { phone: normalizeEgyptianPhone(args.phone) }),
+        page: 1,
+        limit,
+      };
       const data = await getAllOrdersService({
         user: context.user,
-        query: { ...args, page: 1, limit },
+        query,
       });
       return {
         total_count: data.count,
