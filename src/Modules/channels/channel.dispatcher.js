@@ -2,8 +2,14 @@ import config from "../../utils/config.js";
 import { findActiveChannelConnection } from "./channel.service.js";
 
 const META_API_TIMEOUT_MS = 8000;
+const TYPING_TIMEOUT_MS = 2500;
 
-const postToMetaGraph = async (url, accessToken, payload) => {
+const postToMetaGraph = async (
+  url,
+  accessToken,
+  payload,
+  timeoutMs = META_API_TIMEOUT_MS,
+) => {
   const res = await fetch(url, {
     method: "POST",
     headers: {
@@ -11,7 +17,7 @@ const postToMetaGraph = async (url, accessToken, payload) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify(payload),
-    signal: AbortSignal.timeout(META_API_TIMEOUT_MS),
+    signal: AbortSignal.timeout(timeoutMs),
   });
 
   const data = await res.json().catch(() => ({}));
@@ -150,5 +156,65 @@ export const dispatchOutboundMessage = async ({
       delivery_status: "failed",
       delivery_error: errMsg,
     };
+  }
+};
+
+/**
+ * Sends a non-blocking typing indicator ("typing..." / "يكتب الآن...") on Meta channels.
+ * On WhatsApp this also marks the incoming message as read (`status: "read"`).
+ */
+export const sendTypingIndicator = async ({
+  channel,
+  externalAccountId = null,
+  aiConfigId = null,
+  externalUserId = null,
+  messageId = null,
+} = {}) => {
+  if (!channel || channel === "web") {
+    return { sent: false, skipped: true };
+  }
+
+  try {
+    const conn = await findActiveChannelConnection({
+      channel,
+      externalAccountId,
+      aiConfigId,
+    });
+    if (!conn?.access_token || !conn?.external_account_id) {
+      return { sent: false, skipped: true };
+    }
+
+    const url = `https://graph.facebook.com/${config.META_GRAPH_VERSION}/${conn.external_account_id}/messages`;
+
+    if (channel === "whatsapp") {
+      if (!messageId) return { sent: false, skipped: true };
+      await postToMetaGraph(
+        url,
+        conn.access_token,
+        {
+          messaging_product: "whatsapp",
+          status: "read",
+          message_id: String(messageId),
+          typing_indicator: { type: "text" },
+        },
+        TYPING_TIMEOUT_MS,
+      );
+      return { sent: true };
+    }
+
+    if (!externalUserId) return { sent: false, skipped: true };
+    await postToMetaGraph(
+      url,
+      conn.access_token,
+      {
+        recipient: { id: String(externalUserId) },
+        sender_action: "typing_on",
+      },
+      TYPING_TIMEOUT_MS,
+    );
+    return { sent: true };
+  } catch (error) {
+    console.warn(`Typing indicator skipped (${channel}):`, error?.message || error);
+    return { sent: false };
   }
 };

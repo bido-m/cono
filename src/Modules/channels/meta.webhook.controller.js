@@ -5,7 +5,10 @@ import {
   handleAiTurn,
   updateMessageDeliveryStatus,
 } from "../ai/ai.session.service.js";
-import { dispatchOutboundMessage } from "./channel.dispatcher.js";
+import {
+  dispatchOutboundMessage,
+  sendTypingIndicator,
+} from "./channel.dispatcher.js";
 import {
   findActiveChannelConnection,
   findConnectionByVerifyToken,
@@ -531,6 +534,14 @@ const processIncomingMessage = async (item) => {
     businessSlug: conn.aiConfig?.slug || "default",
     mode: "customer",
     channel: item.channel,
+    onProcessingStart: () =>
+      sendTypingIndicator({
+        channel: item.channel,
+        externalAccountId: item.externalAccountId,
+        aiConfigId: conn.ai_config_id,
+        externalUserId: item.senderId,
+        messageId: item.externalMessageId,
+      }),
   });
 
   if (turn.skipped || !turn.reply) return;

@@ -177,6 +177,7 @@ export const handleAiTurn = async ({
   mode = "customer",
   channel = "web",
   user = null,
+  onProcessingStart = null,
 } = {}) => {
   if (externalMessageId) {
     const existing = await messageModel.findOne({
@@ -306,6 +307,11 @@ export const handleAiTurn = async ({
         tool_calls_count: 0,
         latency_ms: 0,
       };
+    }
+
+    // Notify caller non-blocking right before AI starts thinking (only when AI is active for this conversation)
+    if (typeof onProcessingStart === "function") {
+      void Promise.resolve(onProcessingStart()).catch(() => {});
     }
 
     // Run Gemini isolated from Cloudinary/DB connection locking; fallback safely on AI outage
